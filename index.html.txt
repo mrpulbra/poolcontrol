@@ -1,0 +1,4159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PoolControl — Gestão de Pools de Liquidez</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & TEMAS (ESTILO MINIMALISTA, CLEAN & VIVO)
+       ===================================================================== */
+    :root {
+      --bg: #08080a;
+      --bg-elevated: #0f0f12;
+      --card: #111115;
+      --card-hover: #16161b;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f4f4f5;
+      --text-muted: #9393a0;
+      --text-dim: #5e5e6b;
+
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.1);
+      --green-border: rgba(34, 197, 94, 0.24);
+
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.1);
+      --red-border: rgba(239, 68, 68, 0.24);
+
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --accent-text: #09090b;
+      --accent-bg: rgba(249, 115, 22, 0.12);
+      --accent-border: rgba(249, 115, 22, 0.32);
+      --ambient-glow: rgba(249, 115, 22, 0.06);
+
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    body[data-theme="silver"] {
+      --accent: #e4e4e7;
+      --accent-hover: #ffffff;
+      --accent-text: #09090b;
+      --accent-bg: rgba(255, 255, 255, 0.08);
+      --accent-border: rgba(255, 255, 255, 0.2);
+      --ambient-glow: rgba(255, 255, 255, 0.04);
+    }
+
+    body[data-theme="cyan"] {
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-text: #04131c;
+      --accent-bg: rgba(56, 189, 248, 0.11);
+      --accent-border: rgba(56, 189, 248, 0.28);
+      --ambient-glow: rgba(56, 189, 248, 0.065);
+    }
+
+    body[data-theme="indigo"] {
+      --accent: #818cf8;
+      --accent-hover: #a5b4fc;
+      --accent-text: #0b0b1a;
+      --accent-bg: rgba(129, 140, 248, 0.12);
+      --accent-border: rgba(129, 140, 248, 0.3);
+      --ambient-glow: rgba(129, 140, 248, 0.07);
+    }
+
+    /* =====================================================================
+       ANIMAÇÕES SUTIS (VIDA & FEEDBACK EM TEMPO REAL)
+       ===================================================================== */
+    @keyframes pulse-live {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    @keyframes pulse-warn {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes marker-breathe-in {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25), 0 0 8px rgba(34, 197, 94, 0.65); }
+      50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.08), 0 0 14px rgba(34, 197, 94, 0.9); }
+    }
+
+    @keyframes marker-breathe-out {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22), 0 0 7px rgba(239, 68, 68, 0.6); }
+      50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.06), 0 0 12px rgba(239, 68, 68, 0.85); }
+    }
+
+    @keyframes price-flash-up {
+      0% { color: var(--green); text-shadow: 0 0 10px rgba(34, 197, 94, 0.55); }
+      100% { color: var(--text); text-shadow: none; }
+    }
+
+    @keyframes price-flash-down {
+      0% { color: var(--red); text-shadow: 0 0 10px rgba(239, 68, 68, 0.55); }
+      100% { color: var(--text); text-shadow: none; }
+    }
+
+    @keyframes fade-slide-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes modal-pop {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes spin-once {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes zone-shimmer {
+      0% { background-position: -150% 0; }
+      100% { background-position: 250% 0; }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    html, body {
+      background: var(--bg);
+      background-image: radial-gradient(ellipse 75% 320px at 50% -60px, var(--ambient-glow), transparent 72%);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .text-green { color: var(--green) !important; }
+    .text-red { color: var(--red) !important; }
+    .text-accent { color: var(--accent) !important; }
+    .text-muted { color: var(--text-muted) !important; }
+    .text-dim { color: var(--text-dim) !important; }
+
+    /* =====================================================================
+       BARRA SUPERIOR DE COTAÇÕES AO VIVO (ULTRA-SLIM)
+       ===================================================================== */
+    .top-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    .ticker-bar {
+      background: rgba(5, 5, 7, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 20px;
+    }
+
+    .ticker-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ticker-list {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      padding: 3px 6px;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .ticker-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .ticker-sym {
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .ticker-price {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text);
+      transition: color 0.25s ease;
+    }
+
+    .ticker-price.flash-up {
+      animation: price-flash-up 0.9s ease-out;
+    }
+
+    .ticker-price.flash-down {
+      animation: price-flash-down 0.9s ease-out;
+    }
+
+    .ticker-chg {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+
+    .ticker-chg.up { color: var(--green); }
+    .ticker-chg.down { color: var(--red); }
+
+    .ticker-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-dim);
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: transparent;
+      border: none;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background 0.15s ease;
+    }
+
+    .status-pill.clickable:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .status-dot.live {
+      background: var(--green);
+      animation: pulse-live 2.2s infinite;
+    }
+
+    .status-dot.warn {
+      background: var(--accent);
+    }
+
+    .icon-btn-sm {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn-sm:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .spin-icon {
+      display: inline-block;
+    }
+
+    .spin-icon.spinning {
+      animation: spin-once 0.65s ease-in-out;
+    }
+
+    /* =====================================================================
+       CABEÇALHO PRINCIPAL & NAVEGAÇÃO
+       ===================================================================== */
+    .header {
+      background: rgba(8, 8, 10, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .brand:hover .brand-icon {
+      transform: scale(1.05);
+      box-shadow: 0 0 14px var(--accent-bg);
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      display: block;
+      margin-top: -2px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .tab-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .nav-tab.active .tab-badge {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .theme-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .theme-dot:hover {
+      transform: scale(1.2);
+      opacity: 1;
+    }
+
+    .theme-dot.active {
+      opacity: 1;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-radius: 9px;
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: transparent;
+      color: var(--text);
+    }
+
+    .btn-ghost-red {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-dim);
+    }
+
+    .btn-ghost-red:hover {
+      background: var(--red-bg);
+      border-color: transparent;
+      color: var(--red);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-green {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .btn-green:hover {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--green-border);
+    }
+
+    .btn-red {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    .btn-red:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-icon {
+      padding: 7px 9px;
+      color: var(--text-muted);
+    }
+
+    .btn-icon:hover {
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    /* =====================================================================
+       CONTAINER PRINCIPAL & SEÇÕES
+       ===================================================================== */
+    .main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+      animation: fade-slide-in 0.22s ease-out;
+    }
+
+    /* KPIs Clean */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .kpi-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .kpi-pill.pos {
+      color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .kpi-pill.neg {
+      color: var(--red);
+      background: var(--red-bg);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Quick Link Bar Minimal */
+    .quick-link-bar {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .quick-link-bar:focus-within {
+      border-color: var(--border-strong);
+      background: var(--card);
+    }
+
+    .quick-link-input {
+      flex: 1;
+      min-width: 200px;
+      background: transparent;
+      border: none;
+      padding: 6px 0;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .quick-link-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* Filter & Sort Bar */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .filter-pill.active {
+      background: var(--accent-bg);
+      color: var(--accent);
+      border-color: var(--accent-border);
+      font-weight: 600;
+    }
+
+    .sort-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sort-label {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .select-input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 9px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .select-input:focus {
+      border-color: var(--border-strong);
+    }
+
+    /* =====================================================================
+       CARDS DAS POOLS (CLEAN + PULSO SUTIL EM TEMPO REAL)
+       ===================================================================== */
+    .pools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .pool-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pool-card:hover {
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+    }
+
+    .pool-card.out-range {
+      border-color: rgba(239, 68, 68, 0.22);
+    }
+
+    .pool-card.out-range:hover {
+      border-color: rgba(239, 68, 68, 0.38);
+    }
+
+    .pool-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pool-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pool-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pool-num {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+
+    .pool-pair {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .dex-badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+
+    .pool-meta-date {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .range-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .range-badge.in {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .range-badge.out {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .badge-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .range-badge.in .badge-pulse-dot {
+      background: var(--green);
+      animation: pulse-live 2.2s infinite;
+    }
+
+    .range-badge.out .badge-pulse-dot {
+      background: var(--red);
+      animation: pulse-warn 2.6s infinite;
+    }
+
+    /* Barra de Preço Visual Minimalista com Shimmer Discreto */
+    .range-box {
+      padding: 2px 0;
+    }
+
+    .range-top-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .range-track {
+      position: relative;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      margin: 6px 0 9px;
+    }
+
+    .range-zone {
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        rgba(34, 197, 94, 0.28) 0%,
+        rgba(34, 197, 94, 0.65) 45%,
+        rgba(134, 239, 172, 0.8) 50%,
+        rgba(34, 197, 94, 0.65) 55%,
+        rgba(34, 197, 94, 0.28) 100%
+      );
+      background-size: 220% 100%;
+      animation: zone-shimmer 5.5s linear infinite;
+    }
+
+    .pool-card.out-range .range-zone {
+      background: rgba(239, 68, 68, 0.22);
+      animation: none;
+    }
+
+    .range-bound-tick {
+      position: absolute;
+      top: -3px;
+      width: 1.5px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 2px;
+    }
+
+    .range-bound-tick.min { left: 14%; }
+    .range-bound-tick.max { left: 86%; }
+
+    .range-marker {
+      position: absolute;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--card);
+      z-index: 2;
+      transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .range-marker.in {
+      background: var(--green);
+      animation: marker-breathe-in 2.4s ease-in-out infinite;
+    }
+
+    .range-marker.out {
+      background: var(--red);
+      animation: marker-breathe-out 2.8s ease-in-out infinite;
+    }
+
+    .range-bottom-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      gap: 6px;
+    }
+
+    /* Métricas do Card — Sem bordas pesadas */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px 12px;
+      padding: 14px 0 2px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Rodapé de Ações Integrado */
+    .pool-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .pool-actions-left, .pool-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pool-il-pill {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding-left: 4px;
+    }
+
+    /* =====================================================================
+       BANNER DIA 30, GRÁFICOS & TABELAS (RENDIMENTOS E FECHAMENTO)
+       ===================================================================== */
+    .reminder-banner {
+      background: var(--card);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .reminder-banner.is-day-30 {
+      background: var(--accent-bg);
+      box-shadow: 0 0 24px var(--ambient-glow);
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Gráfico de Barras Mensal (Rendimentos) */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 210px;
+      padding: 18px 6px 4px;
+      overflow-x: auto;
+    }
+
+    .bar-col {
+      flex: 1;
+      min-width: 52px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .bar-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    .bar-fill-wrap {
+      width: 100%;
+      max-width: 44px;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .bar-fill {
+      width: 100%;
+      min-height: 6px;
+      border-radius: 8px 8px 3px 3px;
+      background: linear-gradient(180deg, var(--green), rgba(34, 197, 94, 0.45));
+      transition: all 0.25s ease;
+    }
+
+    .bar-col:hover .bar-fill {
+      filter: brightness(1.15);
+    }
+
+    .bar-col.selected .bar-fill {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .bar-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Gráfico Divergente (Fechamento Mensal) */
+    .div-chart {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      height: 230px;
+      padding: 10px 6px;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .div-col {
+      flex: 1;
+      min-width: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 4px;
+      transition: background 0.15s ease;
+    }
+
+    .div-col:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .div-col.selected {
+      background: var(--accent-bg);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    .div-half {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .div-half.top {
+      justify-content: flex-end;
+      border-bottom: 1px solid var(--border-strong);
+      padding-bottom: 3px;
+    }
+
+    .div-half.bottom {
+      justify-content: flex-start;
+      padding-top: 3px;
+    }
+
+    .div-bar {
+      width: 34px;
+      min-height: 5px;
+      border-radius: 6px;
+      transition: height 0.25s ease;
+    }
+
+    .div-bar.pos {
+      background: linear-gradient(180deg, var(--green), rgba(34, 197, 94, 0.55));
+      border-radius: 6px 6px 2px 2px;
+    }
+
+    .div-bar.neg {
+      background: linear-gradient(0deg, var(--red), rgba(239, 68, 68, 0.55));
+      border-radius: 2px 2px 6px 6px;
+    }
+
+    .div-val {
+      font-size: 10px;
+      font-weight: 700;
+      margin: 2px 0;
+      white-space: nowrap;
+    }
+
+    /* Listas de Breakdown */
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .breakdown-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Tabelas */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      color: var(--text);
+      margin-bottom: 6px;
+      font-size: 16px;
+    }
+
+    /* =====================================================================
+       MODAIS & FORMULÁRIOS
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      animation: modal-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-elevated);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-input {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .pair-selector {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pair-opt {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .pair-opt:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .pair-opt.active {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--text);
+    }
+
+    .pair-opt strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .pair-opt span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .preview-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preview-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .divider-line {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Toasts */
+    #toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 15px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: fade-slide-in 0.2s ease-out;
+    }
+
+    .toast.success { border-left: 4px solid var(--green); }
+    .toast.error { border-left: 4px solid var(--red); }
+    .toast.info { border-left: 4px solid var(--accent); }
+
+    /* =====================================================================
+       RESPONSIVIDADE & ACESSIBILIDADE
+       ===================================================================== */
+    @media (max-width: 1040px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pools-grid { grid-template-columns: 1fr; }
+      .two-col-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .top-sticky { position: static; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid { grid-template-columns: 1fr; }
+      .pair-selector { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-theme="silver">
+  <!-- TOPO FIXO UNIFICADO (COTAÇÕES + CABEÇALHO) -->
+  <div class="top-sticky">
+    <!-- BARRA SUPERIOR DE COTAÇÕES AO VIVO -->
+    <div class="ticker-bar">
+      <div class="ticker-inner">
+        <div class="ticker-list" id="ticker-list"></div>
+        <div class="ticker-meta">
+          <span class="status-pill" id="price-source-pill">
+            <span class="status-dot" id="price-dot"></span>
+            <span id="price-source-txt">Conectando...</span>
+          </span>
+          <span class="status-pill clickable" id="cloud-status-pill" style="cursor:pointer;" onclick="openBackupModal()" title="Entrar na nuvem Supabase ou fazer Backup">
+            <span class="status-dot" id="cloud-dot"></span>
+            <span id="cloud-status-txt">Conectando Supabase...</span>
+          </span>
+          <button class="icon-btn-sm" onclick="fetchMarketPrices(true)" title="Atualizar cotações agora">
+            <span class="spin-icon" id="refresh-spin-icon">↻</span> Atualizar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CABEÇALHO PRINCIPAL -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon">P</div>
+          <div>
+            <span class="brand-name">PoolControl</span>
+            <span class="brand-sub">Uniswap &amp; Orca • CLMM</span>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Abas principais">
+          <button class="nav-tab active" data-tab="pools" onclick="switchTab('pools')">
+            Pools <span class="tab-badge" id="badge-pools-count">0</span>
+          </button>
+          <button class="nav-tab" data-tab="yields" onclick="switchTab('yields')">
+            Rendimentos Mensais <span class="tab-badge mono" id="badge-yields-month">$0</span>
+          </button>
+          <button class="nav-tab" data-tab="closings" onclick="switchTab('closings')">
+            Fechamento Mensal <span class="tab-badge" id="badge-closings-count">0</span>
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <div class="theme-switcher" title="Escolher cor de destaque">
+            <button class="theme-dot" data-theme-btn="silver" style="background:#e4e4e7;" title="Prata Minimalista" onclick="setTheme('silver')"></button>
+            <button class="theme-dot" data-theme-btn="cyan" style="background:#38bdf8;" title="Azul Ciano" onclick="setTheme('cyan')"></button>
+            <button class="theme-dot" data-theme-btn="indigo" style="background:#818cf8;" title="Indigo" onclick="setTheme('indigo')"></button>
+            <button class="theme-dot" data-theme-btn="orange" style="background:#f97316;" title="Laranja" onclick="setTheme('orange')"></button>
+          </div>
+
+          <button class="btn btn-icon btn-ghost" id="btn-privacy" onclick="togglePrivacy()" title="Ocultar ou mostrar valores">
+            <span id="privacy-icon" style="display:inline-flex;align-items:center;"></span>
+          </button>
+
+          <button class="btn btn-icon btn-ghost" id="btn-account-header" onclick="openBackupModal()" title="Conta Supabase & Backup">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <span id="header-account-label">Entrar</span>
+          </button>
+
+          <button class="btn btn-primary" onclick="openPoolModal()">
+            + Nova Pool
+          </button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="main">
+    <!-- ==================== ABA 1: POOLS ==================== -->
+    <section id="view-pools" class="tab-view active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Alocado</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="kpi-allocated">$0.00</span>
+          </div>
+          <span class="kpi-sub">Capital inicial depositado</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Valor Atual nas Pools</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="kpi-current">$0.00</span>
+          </div>
+          <span class="kpi-sub">Taxas sacadas: <strong class="mono text-green" id="kpi-fees">+$0.00</strong></span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">P&amp;L Líquido Total</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="kpi-pnl">$0.00</span>
+            <span class="kpi-pill" id="kpi-pnl-pct">0.00%</span>
+          </div>
+          <span class="kpi-sub">IL total: <strong class="mono" id="kpi-il">$0.00</strong></span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Pools em Range</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="kpi-range">0 / 0</span>
+          </div>
+          <span class="kpi-sub">Monitoramento ao vivo</span>
+        </div>
+      </div>
+
+      <!-- Cadastro rápido via link -->
+      <div class="quick-link-bar">
+        <input
+          type="url"
+          id="quick-link-input"
+          class="quick-link-input"
+          placeholder="Cole o link da sua pool da Uniswap (app.uniswap.org) ou Orca (orca.so) para cadastrar..."
+          onkeydown="if(event.key==='Enter'){ parseAndOpenLink(); }"
+        />
+        <button class="btn btn-primary" onclick="parseAndOpenLink()">Ler Link</button>
+      </div>
+
+      <!-- Filtros & Ordenação -->
+      <div class="controls-bar">
+        <div class="filter-pills" id="pool-filters">
+          <button class="filter-pill active" data-filter="all" onclick="setPoolFilter('all')">Todas</button>
+          <button class="filter-pill" data-filter="Uniswap" onclick="setPoolFilter('Uniswap')">Uniswap</button>
+          <button class="filter-pill" data-filter="Orca" onclick="setPoolFilter('Orca')">Orca</button>
+          <button class="filter-pill" data-filter="WBTC/USDC" onclick="setPoolFilter('WBTC/USDC')">WBTC/USDC</button>
+          <button class="filter-pill" data-filter="cbBTC/USDC" onclick="setPoolFilter('cbBTC/USDC')">cbBTC/USDC</button>
+          <button class="filter-pill" data-filter="WETH/USDC" onclick="setPoolFilter('WETH/USDC')">WETH/USDC</button>
+          <button class="filter-pill" data-filter="SOL/USDC" onclick="setPoolFilter('SOL/USDC')">SOL/USDC</button>
+          <button class="filter-pill" data-filter="in" onclick="setPoolFilter('in')">Em Range</button>
+          <button class="filter-pill" data-filter="out" onclick="setPoolFilter('out')">Fora do Range</button>
+        </div>
+
+        <div class="sort-wrap">
+          <span class="sort-label">Ordenar:</span>
+          <select id="pool-sort-select" class="select-input" onchange="setPoolSort(this.value)">
+            <option value="number-asc">#1 → #N (Ordem)</option>
+            <option value="number-desc">Mais recentes (#N → #1)</option>
+            <option value="range-edge">Mais perto de sair do range</option>
+            <option value="allocated-desc">Maior capital alocado</option>
+            <option value="pnl-desc">Maior P&amp;L líquido</option>
+            <option value="pnl-asc">Menor P&amp;L líquido</option>
+            <option value="apr-desc">Maior APR / % Mensal</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grid de Pools -->
+      <div class="pools-grid" id="pools-grid"></div>
+    </section>
+
+    <!-- ==================== ABA 2: RENDIMENTOS MENSAIS ==================== -->
+    <section id="view-yields" class="tab-view">
+      <div class="reminder-banner" id="day30-banner">
+        <div>
+          <strong id="day30-title">Lembrete de Saque — Dia 30</strong>
+          <div class="text-muted" style="font-size:12px;margin-top:2px;" id="day30-sub">
+            Registre os saques de taxas das suas pools para acompanhar a evolução mensal.
+          </div>
+        </div>
+        <button class="btn btn-green" onclick="openWithdrawalModal()">+ Registrar Saque</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Sacado (Histórico)</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono text-green" id="ykpi-total">$0.00</span>
+          </div>
+          <span class="kpi-sub" id="ykpi-count">0 lançamentos</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Mês Atual</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="ykpi-current">$0.00</span>
+            <span class="kpi-pill" id="ykpi-diff">—</span>
+          </div>
+          <span class="kpi-sub" id="ykpi-current-lbl">Referência atual</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Média Mensal</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="ykpi-avg">$0.00</span>
+          </div>
+          <span class="kpi-sub">Baseado nos meses com saque</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Melhor Mês</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono text-green" id="ykpi-best">$0.00</span>
+          </div>
+          <span class="kpi-sub" id="ykpi-best-lbl">—</span>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Evolução Mensal de Saques</div>
+              <div class="panel-sub">Clique em um mês para filtrar o histórico abaixo</div>
+            </div>
+            <button class="btn btn-sm" id="btn-clear-yield-month" style="display:none;" onclick="setYieldMonthFilter('all')">
+              Limpar filtro
+            </button>
+          </div>
+          <div class="bar-chart" id="yields-chart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Ganhos por Pool</div>
+              <div class="panel-sub">Distribuição acumulada por número da pool</div>
+            </div>
+          </div>
+          <div class="breakdown-list" id="yields-breakdown"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Histórico Completo de Saques</div>
+            <div class="panel-sub" id="yields-table-sub">0 lançamentos</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="yield-filter-month" class="select-input" onchange="setYieldMonthFilter(this.value)">
+              <option value="all">Todos os meses</option>
+            </select>
+            <select id="yield-filter-pool" class="select-input" onchange="setYieldPoolFilter(this.value)">
+              <option value="all">Todas as pools</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Mês Ref.</th>
+                <th>Pool</th>
+                <th>Observação</th>
+                <th>Valor Sacado</th>
+                <th style="text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="yields-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: FECHAMENTO MENSAL ==================== -->
+    <section id="view-closings" class="tab-view">
+      <div class="controls-bar" style="margin-bottom:16px;">
+        <div class="filter-pills" id="closing-month-pills"></div>
+        <button class="btn btn-primary" onclick="openClosingModal()">+ Registrar Fechamento</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label" id="ckpi-lbl-1">Resultado Acumulado</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="ckpi-total">$0.00</span>
+          </div>
+          <span class="kpi-sub" id="ckpi-sub-1">Soma dos fechamentos</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label" id="ckpi-lbl-2">Último Fechamento</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="ckpi-last">$0.00</span>
+            <span class="kpi-pill" id="ckpi-last-roi">0.00%</span>
+          </div>
+          <span class="kpi-sub" id="ckpi-last-lbl">—</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Meses Lucro vs Prejuízo</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="ckpi-winrate">0 / 0</span>
+          </div>
+          <span class="kpi-sub" id="ckpi-winrate-sub">Taxa de acerto mensal</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Patrimônio no Fechamento</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="ckpi-equity">$0.00</span>
+          </div>
+          <span class="kpi-sub" id="ckpi-equity-sub">Valor das pools + taxas</span>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Ganhos e Perdas por Fechamento</div>
+              <div class="panel-sub">Verde = lucro no mês • Vermelho = prejuízo no mês (clique para filtrar)</div>
+            </div>
+          </div>
+          <div class="div-chart" id="closings-chart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title" id="closing-side-title">Destaques do Período</div>
+              <div class="panel-sub" id="closing-side-sub">Resumo consolidado</div>
+            </div>
+          </div>
+          <div id="closing-side-content" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Histórico de Fechamentos Mensais</div>
+            <div class="panel-sub" id="closings-table-sub">0 meses registrados</div>
+          </div>
+          <select id="closing-filter-select" class="select-input" onchange="setClosingMonthFilter(this.value)">
+            <option value="all">Todos os meses</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Alocado</th>
+                <th>Valor Pools</th>
+                <th>Taxas Mês</th>
+                <th>IL</th>
+                <th>Resultado Líquido</th>
+                <th>Observação</th>
+                <th style="text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="closings-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: NOVA / EDITAR POOL ==================== -->
+  <div class="modal-backdrop" id="modal-pool" onclick="if(event.target===this) closeModal('modal-pool')">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-pool-title">Nova Pool de Liquidez</h2>
+        <button class="modal-close" onclick="closeModal('modal-pool')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pool-edit-id" />
+
+        <div class="form-field">
+          <label class="form-label">Par e Protocolo</label>
+          <div class="pair-selector" id="pair-selector">
+            <button type="button" class="pair-opt active" data-pair="WBTC/USDC" onclick="selectPoolPair('WBTC/USDC')">
+              <strong>WBTC / USDC</strong><span>Uniswap • Ethereum/L2</span>
+            </button>
+            <button type="button" class="pair-opt" data-pair="cbBTC/USDC" onclick="selectPoolPair('cbBTC/USDC')">
+              <strong>cbBTC / USDC</strong><span>Uniswap • Base/ETH</span>
+            </button>
+            <button type="button" class="pair-opt" data-pair="WETH/USDC" onclick="selectPoolPair('WETH/USDC')">
+              <strong>WETH / USDC</strong><span>Uniswap • Ethereum/L2</span>
+            </button>
+            <button type="button" class="pair-opt" data-pair="SOL/USDC" onclick="selectPoolPair('SOL/USDC')">
+              <strong>SOL / USDC</strong><span>Orca • Solana</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label">Range Mínimo (Pa) *</label>
+            <input type="number" step="any" id="pool-min" class="form-input mono" placeholder="Ex: 70000" oninput="updatePoolPreview()" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Range Máximo (Pb) *</label>
+            <input type="number" step="any" id="pool-max" class="form-input mono" placeholder="Ex: 100000" oninput="updatePoolPreview()" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Valor Total Alocado (USD) *</label>
+            <input type="number" step="any" id="pool-allocated" class="form-input mono" placeholder="Ex: 1000" oninput="updatePoolPreview()" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Data de Abertura *</label>
+            <input type="date" id="pool-open-date" class="form-input" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Fee Tier</label>
+            <select id="pool-fee" class="form-input">
+              <option value="0.01%">0.01%</option>
+              <option value="0.04%">0.04%</option>
+              <option value="0.05%" selected>0.05%</option>
+              <option value="0.30%">0.30%</option>
+              <option value="1.00%">1.00%</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Link da Pool (opcional)</label>
+            <input type="url" id="pool-url" class="form-input" placeholder="https://app.uniswap.org/..." />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <div class="form-label">
+            <span>Proporção Inicial (<span id="lbl-asset-sym">WBTC</span> / USDC)</span>
+            <button type="button" class="icon-btn-sm" onclick="applyCurrentPriceRatio()">Usar % do preço atual</button>
+          </div>
+          <div class="form-grid">
+            <div>
+              <input type="number" step="0.1" min="0" max="100" id="pool-pct-asset" class="form-input mono" value="50" oninput="syncPctInputs('asset')" />
+              <span class="text-dim" style="font-size:11px;">% <span id="lbl-asset-sym-2">WBTC</span></span>
+            </div>
+            <div>
+              <input type="number" step="0.1" min="0" max="100" id="pool-pct-usdc" class="form-input mono" value="50" oninput="syncPctInputs('usdc')" />
+              <span class="text-dim" style="font-size:11px;">% USDC</span>
+            </div>
+          </div>
+          <input type="range" id="pool-pct-slider" min="0" max="100" step="0.5" value="50" oninput="syncPctInputs('slider')" />
+        </div>
+
+        <div class="form-field" id="unilateral-p0-wrap" style="display:none;">
+          <label class="form-label">Preço do Ativo na Abertura (apenas para 100% unilateral)</label>
+          <input type="number" step="any" id="pool-unilateral-p0" class="form-input mono" oninput="updatePoolPreview()" />
+        </div>
+
+        <div class="preview-box" id="pool-calc-preview">
+          <div class="preview-row">
+            <span class="text-muted">Preço de abertura inferido (V3):</span>
+            <strong class="mono text-accent" id="prev-p0">—</strong>
+          </div>
+          <div class="preview-row">
+            <span class="text-muted">Tokens iniciais estimados:</span>
+            <strong class="mono" id="prev-tokens">—</strong>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modal-pool')">Cancelar</button>
+        <button class="btn btn-primary" onclick="savePool()">Salvar Pool</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SACAR GANHOS ==================== -->
+  <div class="modal-backdrop" id="modal-withdrawal" onclick="if(event.target===this) closeModal('modal-withdrawal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-withdrawal-title">Registrar Saque de Ganhos</h2>
+        <button class="modal-close" onclick="closeModal('modal-withdrawal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="w-edit-id" />
+        <div class="form-field">
+          <label class="form-label">Pool de Origem *</label>
+          <select id="w-pool-id" class="form-input"></select>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label">Valor Sacado (USD) *</label>
+            <input type="number" step="any" id="w-amount" class="form-input mono" placeholder="Ex: 45.50" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Mês de Referência *</label>
+            <input type="month" id="w-month" class="form-input" />
+          </div>
+        </div>
+        <div class="form-field">
+          <div class="form-label">
+            <span>Data do Saque *</span>
+            <button type="button" class="icon-btn-sm" onclick="setWithdrawalDay30()">Dia 30 deste mês</button>
+          </div>
+          <input type="date" id="w-date" class="form-input" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Observação</label>
+          <input type="text" id="w-note" class="form-input" placeholder="Ex: Saque mensal dia 30" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modal-withdrawal')">Cancelar</button>
+        <button class="btn btn-green" onclick="saveWithdrawal()">Salvar Saque</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FECHAMENTO MENSAL ==================== -->
+  <div class="modal-backdrop" id="modal-closing" onclick="if(event.target===this) closeModal('modal-closing')">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-closing-title">Registrar Fechamento Mensal</h2>
+        <button class="modal-close" onclick="closeModal('modal-closing')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="c-edit-id" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label">Mês de Referência *</label>
+            <input type="month" id="c-month" class="form-input" onchange="prefillClosingFromMonth()" />
+          </div>
+          <div class="form-field" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-sm" onclick="prefillClosingFromMonth(true)">
+              ↻ Puxar dados atuais das pools
+            </button>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Capital Alocado (USD)</label>
+            <input type="number" step="any" id="c-allocated" class="form-input mono" oninput="recalcClosingNet()" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Valor das Pools no Fim (USD)</label>
+            <input type="number" step="any" id="c-pools-val" class="form-input mono" oninput="recalcClosingNet()" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Taxas Sacadas no Mês (USD)</label>
+            <input type="number" step="any" id="c-fees" class="form-input mono" oninput="recalcClosingNet()" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Impermanent Loss (USD)</label>
+            <input type="number" step="any" id="c-il" class="form-input mono" />
+          </div>
+          <div class="form-field full">
+            <label class="form-label">Resultado Líquido do Mês (USD) *</label>
+            <input type="number" step="any" id="c-net" class="form-input mono" placeholder="Positivo = lucro, Negativo = prejuízo" />
+          </div>
+          <div class="form-field full">
+            <label class="form-label">Observação</label>
+            <input type="text" id="c-note" class="form-input" placeholder="Ex: Mês lateral, boas taxas em SOL/USDC" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modal-closing')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveClosing()">Salvar Fechamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR PREÇO MANUAL ==================== -->
+  <div class="modal-backdrop" id="modal-price" onclick="if(event.target===this) closeModal('modal-price')">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-price-title">Ajustar Preço Manual</h2>
+        <button class="modal-close" onclick="closeModal('modal-price')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-price-sym" />
+        <div class="form-field">
+          <label class="form-label">Novo Preço em USD</label>
+          <input type="number" step="any" id="edit-price-val" class="form-input mono" />
+        </div>
+        <p class="text-muted" style="font-size:12px;">
+          Use apenas se desejar simular um cenário de preço ou se a API estiver indisponível.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modal-price')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveManualPrice()">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONTA SUPABASE & BACKUP ==================== -->
+  <div class="modal-backdrop" id="modal-backup" onclick="if(event.target===this) closeModal('modal-backup')">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-head">
+        <h2 class="modal-title">Conta na Nuvem (Supabase) &amp; Backup</h2>
+        <button class="modal-close" onclick="closeModal('modal-backup')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="preview-box">
+          <div class="preview-row">
+            <span class="text-muted">Status da Nuvem:</span>
+            <strong id="backup-cloud-status">Desconectado</strong>
+          </div>
+          <div class="preview-row">
+            <span class="text-muted">Conta conectada:</span>
+            <span class="mono text-dim" style="font-size:11.5px;word-break:break-all;" id="backup-user-email">Salvo apenas localmente</span>
+          </div>
+          <div class="preview-row">
+            <span class="text-muted">Registros salvos:</span>
+            <strong class="mono" id="backup-stats">0 pools • 0 saques • 0 fechamentos</strong>
+          </div>
+        </div>
+
+        <!-- Formulário de Login / Cadastro Supabase (visível quando deslogado) -->
+        <div id="auth-logged-out-box" style="display:flex;flex-direction:column;gap:10px;">
+          <p class="text-muted" style="font-size:12px;">
+            Entre ou crie sua conta para sincronizar suas pools automaticamente entre PC e celular.
+          </p>
+          <div class="form-field">
+            <label class="form-label">E-mail</label>
+            <input type="email" id="auth-email" class="form-input" placeholder="seu@email.com" autocomplete="email" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">Senha (mín. 6 caracteres)</label>
+            <input type="password" id="auth-password" class="form-input" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter'){ handleSupabaseSignIn(); }" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;">
+            <button class="btn btn-primary" id="btn-auth-signin" onclick="handleSupabaseSignIn()">Entrar</button>
+            <button class="btn" id="btn-auth-signup" onclick="handleSupabaseSignUp()">Criar Conta</button>
+          </div>
+        </div>
+
+        <!-- Ações da Conta (visível quando logado) -->
+        <div id="auth-logged-in-box" style="display:none;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-green" onclick="forceSyncNow()">↻ Sincronizar Agora</button>
+            <button class="btn btn-red" onclick="handleSupabaseSignOut()">Sair da Conta</button>
+          </div>
+        </div>
+
+        <div class="divider-line"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn" onclick="exportBackupJSON()">⬇ Exportar JSON</button>
+          <label class="btn" style="cursor:pointer;">
+            ⬆ Importar JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modal-backup')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAÇÃO ==================== -->
+  <div class="modal-backdrop" id="modal-confirm" onclick="if(event.target===this) closeModal('modal-confirm')">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-head">
+        <h2 class="modal-title" id="confirm-title">Confirmar ação</h2>
+        <button class="modal-close" onclick="closeModal('modal-confirm')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="text-muted"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modal-confirm')">Cancelar</button>
+        <button class="btn btn-red" id="confirm-ok-btn">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- =====================================================================
+       APLICAÇÃO JAVASCRIPT (CLMM V3 + TEMPO REAL + SUPABASE + RENDIMENTOS)
+       ===================================================================== -->
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    /* ---------------------------------------------------------------------
+       CONEXÃO SUPABASE
+       --------------------------------------------------------------------- */
+    const SUPABASE_URL = 'https://iqbfzbzevvrtkyvcplwg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_dykMqXld80lO6hM74whk0Q_iovApIgt';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    /* ---------------------------------------------------------------------
+       CONFIGURAÇÃO DE PARES E ESTADO DA APLICAÇÃO
+       --------------------------------------------------------------------- */
+    const PAIR_CONFIG = {
+      'WBTC/USDC':  { dex: 'Uniswap', asset: 'BTC', tokenSym: 'WBTC',  defaultFee: '0.05%', decimals: 6 },
+      'cbBTC/USDC': { dex: 'Uniswap', asset: 'BTC', tokenSym: 'cbBTC', defaultFee: '0.05%', decimals: 6 },
+      'WETH/USDC':  { dex: 'Uniswap', asset: 'ETH', tokenSym: 'WETH',  defaultFee: '0.05%', decimals: 4 },
+      'SOL/USDC':   { dex: 'Orca',    asset: 'SOL', tokenSym: 'SOL',   defaultFee: '0.04%', decimals: 3 },
+    };
+
+    const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const LOCAL_BACKUP_KEY = 'poolcontrol_state_v11';
+
+    let prices = {
+      BTC: { price: 47200, change: 0 },
+      ETH: { price: 1850, change: 0 },
+      SOL: { price: 60.0, change: 0 },
+    };
+    let lastRenderedPrices = { BTC: 47200, ETH: 1850, SOL: 60.0 };
+    let priceFlashDir = { BTC: '', ETH: '', SOL: '' };
+
+    let pools = [];
+    let withdrawals = [];
+    let closings = [];
+    let nextPoolNumber = 18;
+    let hideValues = false;
+    let currentTheme = 'silver';
+
+    let currentTab = 'pools';
+    let poolFilter = 'all';
+    let poolSort = 'number-asc';
+    let yieldMonthFilter = 'all';
+    let yieldPoolFilter = 'all';
+    let closingMonthFilter = 'all';
+
+    let selectedModalPair = 'WBTC/USDC';
+    let pendingConfirmAction = null;
+
+    let wsSocket = null;
+    let manualPriceOverride = false;
+    let tickerRenderTimer = null;
+    let lastPoolsRenderTs = 0;
+
+    let currentUser = null;
+    let isRemoteSyncing = false;
+    let saveDebounceTimer = null;
+
+    /* ---------------------------------------------------------------------
+       DADOS INICIAIS (17 POOLS REAIS — 10 UNISWAP + 7 ORCA CONFERIDAS)
+       --------------------------------------------------------------------- */
+    const REMOVED_LEGACY_IDS = new Set(['pool-imp-5', 'pool-imp-16']);
+
+    function createExampleData() {
+      const exPools = [
+        // Uniswap (10 pools)
+        { id: 'pool-imp-1',  poolNumber: 1,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2025-11-21', minPrice: 73045.70, maxPrice: 144756.00, allocated: 931.18,  pctAsset: 80,   pctUsdc: 20,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-2',  poolNumber: 2,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2025-11-17', minPrice: 81376.00, maxPrice: 134701.00, allocated: 911.76,  pctAsset: 80,   pctUsdc: 20,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-3',  poolNumber: 3,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2025-11-14', minPrice: 87450.80, maxPrice: 131506.00, allocated: 745.95,  pctAsset: 80,   pctUsdc: 20,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-4',  poolNumber: 4,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-11-28', minPrice: 45020.10, maxPrice: 82029.50,  allocated: 462.00,  pctAsset: 53,   pctUsdc: 47,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-6',  poolNumber: 5,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-12-02', minPrice: 46904.20, maxPrice: 100090.00, allocated: 976.00,  pctAsset: 67,   pctUsdc: 33,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-7',  poolNumber: 6,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2026-11-19', minPrice: 50054.10, maxPrice: 79446.30,  allocated: 500.00,  pctAsset: 63,   pctUsdc: 37,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-8',  poolNumber: 7,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2026-12-04', minPrice: 32301.90, maxPrice: 70041.50,  allocated: 264.00,  pctAsset: 40,   pctUsdc: 60,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-9',  poolNumber: 8,  pair: 'WETH/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-05-05', minPrice: 2000.24,  maxPrice: 3579.55,   allocated: 1062.82, pctAsset: 30,   pctUsdc: 70,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-17', poolNumber: 9,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2026-09-29', minPrice: 70041.50, maxPrice: 100391.00, allocated: 2571.00, pctAsset: 51,   pctUsdc: 49,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        { id: 'pool-imp-19', poolNumber: 10, pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-11-05', minPrice: 68243.90, maxPrice: 79605.30,  allocated: 100.00,  pctAsset: 50,   pctUsdc: 50,   unilateralP0: null, url: 'https://app.uniswap.org/positions' },
+        // Orca (7 pools)
+        { id: 'pool-imp-10', poolNumber: 11, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-11-28', minPrice: 50.014,   maxPrice: 99.99,     allocated: 458.00,  pctAsset: 50,   pctUsdc: 50,   unilateralP0: null, url: 'https://www.orca.so/pools' },
+        { id: 'pool-imp-11', poolNumber: 12, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2025-11-28', minPrice: 99.99,    maxPrice: 180.02,    allocated: 925.00,  pctAsset: 45,   pctUsdc: 55,   unilateralP0: null, url: 'https://www.orca.so/pools' },
+        { id: 'pool-imp-12', poolNumber: 13, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2025-11-12', minPrice: 140.03,   maxPrice: 180.02,    allocated: 735.25,  pctAsset: 57,   pctUsdc: 43,   unilateralP0: null, url: 'https://www.orca.so/pools' },
+        { id: 'pool-imp-13', poolNumber: 14, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-01-14', minPrice: 80.02,    maxPrice: 124.99,    allocated: 400.00,  pctAsset: 29.2, pctUsdc: 70.8, unilateralP0: null, url: 'https://www.orca.so/pools' },
+        { id: 'pool-imp-14', poolNumber: 15, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-01-02', minPrice: 90.006,   maxPrice: 150.97,    allocated: 504.00,  pctAsset: 29.2, pctUsdc: 70.8, unilateralP0: null, url: 'https://www.orca.so/pools' },
+        { id: 'pool-imp-15', poolNumber: 16, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-10-10', minPrice: 70.014,   maxPrice: 150.18,    allocated: 548.00,  pctAsset: 42,   pctUsdc: 58,   unilateralP0: null, url: 'https://www.orca.so/pools' },
+        { id: 'pool-imp-18', poolNumber: 17, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-12-19', minPrice: 80.02,    maxPrice: 99.99,     allocated: 96.59,   pctAsset: 50,   pctUsdc: 50,   unilateralP0: null, url: 'https://www.orca.so/pools' },
+      ];
+      return { exPools, exWithdrawals: [], exClosings: [] };
+    }
+
+    function loadDefaultState() {
+      const def = createExampleData();
+      pools = def.exPools;
+      withdrawals = def.exWithdrawals;
+      closings = def.exClosings;
+      nextPoolNumber = 18;
+    }
+
+    function buildStatePayload() {
+      return {
+        pools,
+        withdrawals,
+        closings,
+        nextPoolNumber,
+        hideValues,
+        currentTheme,
+        poolSort,
+        updatedAt: Date.now(),
+      };
+    }
+
+    function applyStatePayload(data) {
+      if (!data || !Array.isArray(data.pools)) return false;
+      isRemoteSyncing = true;
+      pools = data.pools.filter((p) => !REMOVED_LEGACY_IDS.has(p.id));
+      withdrawals = Array.isArray(data.withdrawals) ? data.withdrawals : [];
+      closings = Array.isArray(data.closings) ? data.closings : [];
+      nextPoolNumber = Number(data.nextPoolNumber) || (pools.reduce((m, p) => Math.max(m, p.poolNumber || 0), 0) + 1);
+      hideValues = Boolean(data.hideValues);
+      currentTheme = data.currentTheme || 'silver';
+      poolSort = data.poolSort || 'number-asc';
+      isRemoteSyncing = false;
+      applyThemeUI();
+      applyPrivacyUI();
+      const sortEl = document.getElementById('pool-sort-select');
+      if (sortEl) sortEl.value = poolSort;
+      saveLocalBackup();
+      renderAll();
+      return true;
+    }
+
+    /* ---------------------------------------------------------------------
+       PERSISTÊNCIA DUPLA (LOCALSTORAGE + SUPABASE CLOUD)
+       --------------------------------------------------------------------- */
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(buildStatePayload()));
+      } catch (_) {}
+    }
+
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!Array.isArray(data.pools) || !data.pools.length) return false;
+        pools = data.pools.filter((p) => !REMOVED_LEGACY_IDS.has(p.id));
+        withdrawals = Array.isArray(data.withdrawals) ? data.withdrawals : [];
+        closings = Array.isArray(data.closings) ? data.closings : [];
+        nextPoolNumber = Number(data.nextPoolNumber) || (pools.reduce((m, p) => Math.max(m, p.poolNumber || 0), 0) + 1);
+        hideValues = Boolean(data.hideValues);
+        currentTheme = data.currentTheme || 'silver';
+        poolSort = data.poolSort || 'number-asc';
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function updateCloudUI(status, text) {
+      const dot = document.getElementById('cloud-dot');
+      const txt = document.getElementById('cloud-status-txt');
+      const modalTxt = document.getElementById('backup-cloud-status');
+      const headerLbl = document.getElementById('header-account-label');
+      const emailEl = document.getElementById('backup-user-email');
+      const loggedOutBox = document.getElementById('auth-logged-out-box');
+      const loggedInBox = document.getElementById('auth-logged-in-box');
+
+      if (dot) dot.className = `status-dot ${status}`;
+      if (txt) txt.textContent = text;
+      if (modalTxt) modalTxt.textContent = text;
+
+      if (currentUser) {
+        if (headerLbl) headerLbl.textContent = 'Conta';
+        if (emailEl) emailEl.textContent = currentUser.email || currentUser.id;
+        if (loggedOutBox) loggedOutBox.style.display = 'none';
+        if (loggedInBox) loggedInBox.style.display = 'flex';
+      } else {
+        if (headerLbl) headerLbl.textContent = 'Entrar';
+        if (emailEl) emailEl.textContent = 'Salvo apenas localmente';
+        if (loggedOutBox) loggedOutBox.style.display = 'flex';
+        if (loggedInBox) loggedInBox.style.display = 'none';
+      }
+    }
+
+    async function saveToSupabaseNow() {
+      if (!currentUser || isRemoteSyncing) return;
+      try {
+        updateCloudUI('live', 'Salvando...');
+        const payload = buildStatePayload();
+        const { error } = await supabase
+          .from('poolcontrol_state')
+          .upsert(
+            {
+              user_id: currentUser.id,
+              data: payload,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'user_id' }
+          );
+        if (error) {
+          console.error('Erro ao salvar no Supabase:', error);
+          updateCloudUI('warn', 'Erro ao sincronizar');
+          if (error.message && error.message.toLowerCase().includes('relation')) {
+            showToast('Crie a tabela poolcontrol_state no SQL Editor do Supabase.', 'error');
+          }
+          return;
+        }
+        updateCloudUI('live', 'Supabase Ativo');
+      } catch (err) {
+        console.error('Exceção ao salvar no Supabase:', err);
+        updateCloudUI('warn', 'Salvo Localmente');
+      }
+    }
+
+    function persistState() {
+      saveLocalBackup();
+      if (!currentUser || isRemoteSyncing) return;
+      if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(() => {
+        saveToSupabaseNow();
+      }, 450);
+    }
+
+    async function loadFromSupabase(showFeedback = false) {
+      if (!currentUser) return;
+      try {
+        updateCloudUI('live', 'Sincronizando...');
+        const { data: row, error } = await supabase
+          .from('poolcontrol_state')
+          .select('data, updated_at')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+
+        if (error) {
+          console.error('Erro ao buscar do Supabase:', error);
+          updateCloudUI('warn', 'Erro na tabela SQL');
+          if (showFeedback) showToast('Erro ao ler banco Supabase: verifique o SQL da Etapa 1.1.', 'error');
+          return;
+        }
+
+        if (row && row.data && Array.isArray(row.data.pools) && row.data.pools.length > 0) {
+          applyStatePayload(row.data);
+          updateCloudUI('live', 'Supabase Ativo');
+          if (showFeedback) showToast('Dados sincronizados da nuvem!', 'success');
+        } else {
+          // Primeira vez nesta conta: envia as 17 pools locais para a nuvem
+          await saveToSupabaseNow();
+          if (showFeedback) showToast('Suas 17 pools foram enviadas para a nuvem!', 'success');
+        }
+      } catch (err) {
+        console.error('Erro ao carregar do Supabase:', err);
+        updateCloudUI('warn', 'Salvo Localmente');
+      }
+    }
+
+    async function initSupabaseSync() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        currentUser = session?.user || null;
+        if (currentUser) {
+          updateCloudUI('live', 'Supabase Ativo');
+          await loadFromSupabase(false);
+        } else {
+          updateCloudUI('warn', 'Entrar p/ Nuvem');
+        }
+
+        supabase.auth.onAuthStateChange(async (event, sessionObj) => {
+          const prevId = currentUser?.id || null;
+          currentUser = sessionObj?.user || null;
+          if (currentUser && currentUser.id !== prevId) {
+            updateCloudUI('live', 'Supabase Ativo');
+            await loadFromSupabase(false);
+          } else if (!currentUser) {
+            updateCloudUI('warn', 'Entrar p/ Nuvem');
+          }
+        });
+
+        // Sincroniza ao voltar para a aba (útil ao alternar PC ↔ Celular)
+        window.addEventListener('focus', () => {
+          if (currentUser) loadFromSupabase(false);
+        });
+      } catch (err) {
+        console.error('Erro ao iniciar Supabase:', err);
+        updateCloudUI('warn', 'Salvo Localmente');
+      }
+    }
+
+    async function handleSupabaseSignIn() {
+      const email = (document.getElementById('auth-email').value || '').trim();
+      const password = document.getElementById('auth-password').value || '';
+      if (!email || !password) {
+        showToast('Preencha e-mail e senha.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-auth-signin');
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          showToast(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message, 'error');
+          return;
+        }
+        currentUser = data.user;
+        updateCloudUI('live', 'Supabase Ativo');
+        await loadFromSupabase(true);
+        document.getElementById('auth-password').value = '';
+        closeModal('modal-backup');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar';
+      }
+    }
+
+    async function handleSupabaseSignUp() {
+      const email = (document.getElementById('auth-email').value || '').trim();
+      const password = document.getElementById('auth-password').value || '';
+      if (!email || password.length < 6) {
+        showToast('Use um e-mail válido e senha com mínimo de 6 caracteres.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-auth-signup');
+      btn.disabled = true;
+      btn.textContent = 'Criando...';
+      try {
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) {
+          showToast(error.message, 'error');
+          return;
+        }
+        if (data.session && data.user) {
+          currentUser = data.user;
+          updateCloudUI('live', 'Supabase Ativo');
+          await loadFromSupabase(true);
+          document.getElementById('auth-password').value = '';
+          closeModal('modal-backup');
+        } else {
+          showToast('Conta criada! Confirme seu e-mail ou desative "Confirm email" no Supabase.', 'info');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Criar Conta';
+      }
+    }
+
+    async function handleSupabaseSignOut() {
+      await supabase.auth.signOut();
+      currentUser = null;
+      updateCloudUI('warn', 'Entrar p/ Nuvem');
+      showToast('Você saiu da conta. Seus dados continuam salvos localmente.', 'info');
+    }
+
+    async function forceSyncNow() {
+      if (!currentUser) return;
+      await saveToSupabaseNow();
+      showToast('Dados sincronizados com o Supabase!', 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       UTILITÁRIOS DE FORMATAÇÃO E DATAS
+       --------------------------------------------------------------------- */
+    function fmtUSD(v, raw = false) {
+      if (hideValues && !raw) return '•••••';
+      const n = Number(v) || 0;
+      const sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtSignedUSD(v, raw = false) {
+      if (hideValues && !raw) return '•••••';
+      const n = Number(v) || 0;
+      const sign = n > 0 ? '+' : n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtPrice(v) {
+      const n = Number(v) || 0;
+      if (n >= 10) return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+    }
+
+    function fmtPct(v, signed = false) {
+      const n = Number(v) || 0;
+      const sign = signed && n > 0 ? '+' : '';
+      return `${sign}${n.toFixed(2)}%`;
+    }
+
+    function fmtDateBR(iso) {
+      if (!iso || !iso.includes('-')) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function fmtMonthLabel(ym) {
+      if (!ym || !ym.includes('-')) return '—';
+      const [y, m] = ym.split('-').map(Number);
+      return `${MONTH_NAMES[(m - 1) % 12]}/${String(y).slice(-2)}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCurrentMonthISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getDaysOpen(iso) {
+      if (!iso || !iso.includes('-')) return 1;
+      const [y, m, d] = iso.split('-').map(Number);
+      const openDt = new Date(y, m - 1, d);
+      const now = new Date();
+      const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diff = Math.floor((todayDt - openDt) / 86400000);
+      return Math.max(1, diff);
+    }
+
+    function getPoolFees(poolId) {
+      return withdrawals
+        .filter((w) => w.poolId === poolId)
+        .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3400);
+    }
+
+    /* ---------------------------------------------------------------------
+       MATEMÁTICA CLMM V3 (P0 AUTOMÁTICO, LIQUIDEZ, HODL, IL E APR)
+       --------------------------------------------------------------------- */
+    function v3AssetWeight(P, Pa, Pb) {
+      if (P <= Pa) return 1;
+      if (P >= Pb) return 0;
+      const sp = Math.sqrt(P);
+      const sa = Math.sqrt(Pa);
+      const sb = Math.sqrt(Pb);
+      const x = (1 / sp) - (1 / sb);
+      const y = sp - sa;
+      const vx = x * P;
+      return vx / (vx + y);
+    }
+
+    function inferP0FromWeight(targetWeight, Pa, Pb) {
+      if (targetWeight >= 0.9999) return Pa;
+      if (targetWeight <= 0.0001) return Pb;
+      let lo = Pa;
+      let hi = Pb;
+      for (let i = 0; i < 64; i++) {
+        const mid = (lo + hi) / 2;
+        if (v3AssetWeight(mid, Pa, Pb) > targetWeight) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) / 2;
+    }
+
+    function computePoolMetrics(pool) {
+      const cfg = PAIR_CONFIG[pool.pair] || PAIR_CONFIG['WBTC/USDC'];
+      const livePrice = prices[cfg.asset]?.price || 1;
+      const Pa = Number(pool.minPrice) || 1;
+      const Pb = Math.max(Pa * 1.0001, Number(pool.maxPrice) || Pa * 1.1);
+      const V0 = Number(pool.allocated) || 0;
+      const pctAsset = Math.min(100, Math.max(0, Number(pool.pctAsset) || 0));
+      const wTarget = pctAsset / 100;
+
+      const sa = Math.sqrt(Pa);
+      const sb = Math.sqrt(Pb);
+
+      let P0 = Pa, x0 = 0, y0 = 0, L = 0;
+
+      if (pctAsset <= 0.01) {
+        P0 = Pb;
+        y0 = V0;
+        L = V0 / (sb - sa);
+      } else if (pctAsset >= 99.99) {
+        P0 = Number(pool.unilateralP0) > 0 ? Number(pool.unilateralP0) : Math.min(livePrice, Pa);
+        x0 = V0 / P0;
+        L = x0 / ((1 / sa) - (1 / sb));
+      } else {
+        P0 = inferP0FromWeight(wTarget, Pa, Pb);
+        const sp0 = Math.sqrt(P0);
+        const ux = (1 / sp0) - (1 / sb);
+        const uy = sp0 - sa;
+        L = V0 / (ux * P0 + uy);
+        x0 = L * ux;
+        y0 = L * uy;
+      }
+
+      let xCur = 0, yCur = 0;
+      if (livePrice <= Pa) {
+        xCur = L * ((1 / sa) - (1 / sb));
+      } else if (livePrice >= Pb) {
+        yCur = L * (sb - sa);
+      } else {
+        const sp = Math.sqrt(livePrice);
+        xCur = L * ((1 / sp) - (1 / sb));
+        yCur = L * (sp - sa);
+      }
+
+      const currentValue = xCur * livePrice + yCur;
+      const hodlValue = x0 * livePrice + y0;
+      const ilUsd = currentValue - hodlValue;
+      const ilPct = hodlValue > 0 ? (ilUsd / hodlValue) * 100 : 0;
+
+      const fees = getPoolFees(pool.id);
+      const netPnl = (currentValue + fees) - V0;
+      const netPnlPct = V0 > 0 ? (netPnl / V0) * 100 : 0;
+      const curPctAsset = currentValue > 0 ? ((xCur * livePrice) / currentValue) * 100 : 0;
+      const curPctUsdc = 100 - curPctAsset;
+
+      const inRange = livePrice >= Pa && livePrice <= Pb;
+
+      let edgeDistPct = 0;
+      let edgeHint = '';
+      if (inRange) {
+        const distMin = ((livePrice - Pa) / livePrice) * 100;
+        const distMax = ((Pb - livePrice) / livePrice) * 100;
+        edgeDistPct = Math.min(distMin, distMax);
+        edgeHint = distMin < distMax
+          ? `-${distMin.toFixed(1)}% até mín`
+          : `+${distMax.toFixed(1)}% até máx`;
+      } else if (livePrice < Pa) {
+        const diff = ((Pa - livePrice) / livePrice) * 100;
+        edgeDistPct = -diff;
+        edgeHint = `Abaixo do range (-${diff.toFixed(1)}%)`;
+      } else {
+        const diff = ((livePrice - Pb) / Pb) * 100;
+        edgeDistPct = -diff;
+        edgeHint = `Acima do range (+${diff.toFixed(1)}%)`;
+      }
+
+      let markerPos = 50;
+      if (inRange) {
+        markerPos = 14 + ((livePrice - Pa) / (Pb - Pa)) * 72;
+      } else if (livePrice < Pa) {
+        const ratio = Math.min(1, (Pa - livePrice) / Math.max(Pa * 0.35, 1));
+        markerPos = Math.max(3, 14 - ratio * 11);
+      } else {
+        const ratio = Math.min(1, (livePrice - Pb) / Math.max(Pb * 0.35, 1));
+        markerPos = Math.min(97, 86 + ratio * 11);
+      }
+
+      const daysOpen = getDaysOpen(pool.openDate);
+      const monthlyPct = V0 > 0 ? (fees / V0) * (30 / daysOpen) * 100 : 0;
+      const aprPct = monthlyPct * 12;
+
+      return {
+        cfg, livePrice, P0, x0, y0, xCur, yCur,
+        currentValue, hodlValue, ilUsd, ilPct,
+        fees, netPnl, netPnlPct, curPctAsset, curPctUsdc,
+        inRange, edgeDistPct, edgeHint, markerPos,
+        daysOpen, monthlyPct, aprPct,
+      };
+    }
+
+    /* ---------------------------------------------------------------------
+       COTAÇÕES EM TEMPO REAL (WEBSOCKET BINANCE + FALLBACK REST)
+       --------------------------------------------------------------------- */
+    function applyLivePriceUpdate(sym, newPrice, newChange) {
+      if (!prices[sym] || isNaN(newPrice) || newPrice <= 0) return;
+      if (newPrice > lastRenderedPrices[sym]) priceFlashDir[sym] = 'flash-up';
+      else if (newPrice < lastRenderedPrices[sym]) priceFlashDir[sym] = 'flash-down';
+      prices[sym].price = newPrice;
+      if (typeof newChange === 'number' && !isNaN(newChange)) {
+        prices[sym].change = newChange;
+      }
+    }
+
+    function connectPriceStream() {
+      try {
+        if (wsSocket) {
+          wsSocket.close();
+          wsSocket = null;
+        }
+        const url = 'wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/solusdt@miniTicker';
+        wsSocket = new WebSocket(url);
+
+        wsSocket.onopen = () => {
+          if (manualPriceOverride) return;
+          document.getElementById('price-dot').className = 'status-dot live';
+          document.getElementById('price-source-txt').textContent = 'Tempo Real';
+        };
+
+        wsSocket.onmessage = (evt) => {
+          if (manualPriceOverride) return;
+          try {
+            const msg = JSON.parse(evt.data);
+            const d = msg?.data;
+            if (!d || !d.s || !d.c) return;
+            const sym = d.s.replace('USDT', '');
+            const closeP = parseFloat(d.c);
+            const openP = parseFloat(d.o);
+            const chg = openP > 0 ? ((closeP - openP) / openP) * 100 : prices[sym]?.change || 0;
+            applyLivePriceUpdate(sym, closeP, chg);
+
+            if (!tickerRenderTimer) {
+              tickerRenderTimer = setTimeout(() => {
+                tickerRenderTimer = null;
+                renderTicker();
+                const now = Date.now();
+                const hasOpenModal = document.querySelector('.modal-backdrop.open');
+                if (currentTab === 'pools' && !hasOpenModal && (now - lastPoolsRenderTs > 4500)) {
+                  lastPoolsRenderTs = now;
+                  renderPools();
+                }
+              }, 1400);
+            }
+          } catch (_) {}
+        };
+
+        wsSocket.onerror = () => {
+          if (wsSocket) wsSocket.close();
+        };
+
+        wsSocket.onclose = () => {
+          wsSocket = null;
+          setTimeout(() => {
+            if (!manualPriceOverride) connectPriceStream();
+          }, 15000);
+        };
+      } catch (_) {}
+    }
+
+    async function fetchMarketPrices(manual = false) {
+      if (manual) {
+        manualPriceOverride = false;
+        const spin = document.getElementById('refresh-spin-icon');
+        if (spin) {
+          spin.classList.remove('spinning');
+          void spin.offsetWidth;
+          spin.classList.add('spinning');
+        }
+      }
+
+      const dot = document.getElementById('price-dot');
+      const txt = document.getElementById('price-source-txt');
+      let ok = false;
+      let sourceName = '';
+
+      try {
+        const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22SOLUSDT%22%5D');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length >= 3) {
+            data.forEach((item) => {
+              const sym = item.symbol.replace('USDT', '');
+              applyLivePriceUpdate(sym, parseFloat(item.lastPrice), parseFloat(item.priceChangePercent));
+            });
+            ok = true;
+            sourceName = wsSocket && wsSocket.readyState === 1 ? 'Tempo Real' : 'Binance Ao Vivo';
+          }
+        }
+      } catch (_) {}
+
+      if (!ok) {
+        try {
+          const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true');
+          if (res.ok) {
+            const d = await res.json();
+            if (d.bitcoin && d.ethereum && d.solana) {
+              applyLivePriceUpdate('BTC', d.bitcoin.usd, d.bitcoin.usd_24h_change || 0);
+              applyLivePriceUpdate('ETH', d.ethereum.usd, d.ethereum.usd_24h_change || 0);
+              applyLivePriceUpdate('SOL', d.solana.usd, d.solana.usd_24h_change || 0);
+              ok = true;
+              sourceName = 'CoinGecko Ao Vivo';
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!ok) {
+        try {
+          const [b, e, s] = await Promise.all([
+            fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot').then((r) => r.json()),
+            fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot').then((r) => r.json()),
+            fetch('https://api.coinbase.com/v2/prices/SOL-USD/spot').then((r) => r.json()),
+          ]);
+          if (b?.data?.amount && e?.data?.amount && s?.data?.amount) {
+            applyLivePriceUpdate('BTC', parseFloat(b.data.amount));
+            applyLivePriceUpdate('ETH', parseFloat(e.data.amount));
+            applyLivePriceUpdate('SOL', parseFloat(s.data.amount));
+            ok = true;
+            sourceName = 'Coinbase Ao Vivo';
+          }
+        } catch (_) {}
+      }
+
+      if (ok) {
+        dot.className = 'status-dot live';
+        txt.textContent = sourceName;
+        if (manual) showToast(`Cotações atualizadas (${sourceName})`, 'success');
+      } else {
+        dot.className = 'status-dot warn';
+        txt.textContent = 'Clique no preço p/ editar';
+        if (manual) showToast('APIs indisponíveis. Clique no ativo para ajustar manualmente.', 'info');
+      }
+
+      renderTicker();
+      lastPoolsRenderTs = Date.now();
+      renderPools();
+    }
+
+    function renderTicker() {
+      const container = document.getElementById('ticker-list');
+      container.innerHTML = ['BTC', 'ETH', 'SOL'].map((sym) => {
+        const p = prices[sym];
+        const isUp = (p.change || 0) >= 0;
+        const flashCls = priceFlashDir[sym] || '';
+        lastRenderedPrices[sym] = p.price;
+        priceFlashDir[sym] = '';
+        return `
+          <div class="ticker-item" onclick="openManualPriceModal('${sym}')" title="Clique para simular ou ajustar preço de ${sym}">
+            <span class="ticker-sym">${sym}</span>
+            <span class="ticker-price mono ${flashCls}">${fmtPrice(p.price)}</span>
+            <span class="ticker-chg mono ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${(p.change || 0).toFixed(2)}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       RENDERIZAÇÃO: ABA POOLS
+       --------------------------------------------------------------------- */
+    function renderPools() {
+      const enriched = pools.map((p) => ({ pool: p, m: computePoolMetrics(p) }));
+
+      let totAlloc = 0, totCur = 0, totFees = 0, totIl = 0, inRangeCount = 0;
+
+      enriched.forEach(({ pool, m }) => {
+        totAlloc += Number(pool.allocated) || 0;
+        totCur += m.currentValue;
+        totFees += m.fees;
+        totIl += m.ilUsd;
+        if (m.inRange) inRangeCount++;
+      });
+
+      const totPnl = (totCur + totFees) - totAlloc;
+      const totPnlPct = totAlloc > 0 ? (totPnl / totAlloc) * 100 : 0;
+
+      document.getElementById('badge-pools-count').textContent = pools.length;
+      document.getElementById('kpi-allocated').textContent = fmtUSD(totAlloc);
+      document.getElementById('kpi-current').textContent = fmtUSD(totCur);
+      document.getElementById('kpi-fees').textContent = fmtSignedUSD(totFees);
+
+      const pnlEl = document.getElementById('kpi-pnl');
+      pnlEl.textContent = fmtSignedUSD(totPnl);
+      pnlEl.className = 'kpi-value mono ' + (totPnl >= 0 ? 'text-green' : 'text-red');
+
+      const pnlPctEl = document.getElementById('kpi-pnl-pct');
+      pnlPctEl.textContent = fmtPct(totPnlPct, true);
+      pnlPctEl.className = 'kpi-pill mono ' + (totPnl >= 0 ? 'pos' : 'neg');
+
+      const ilEl = document.getElementById('kpi-il');
+      ilEl.textContent = fmtSignedUSD(totIl);
+      ilEl.className = 'mono ' + (totIl >= 0 ? 'text-green' : 'text-red');
+
+      document.getElementById('kpi-range').textContent = `${inRangeCount} / ${pools.length}`;
+
+      const filtered = enriched.filter(({ pool, m }) => {
+        if (poolFilter === 'all') return true;
+        if (poolFilter === 'in') return m.inRange;
+        if (poolFilter === 'out') return !m.inRange;
+        if (poolFilter === 'Uniswap' || poolFilter === 'Orca') return pool.dex === poolFilter;
+        return pool.pair === poolFilter;
+      });
+
+      filtered.sort((a, b) => {
+        switch (poolSort) {
+          case 'number-desc': return (b.pool.poolNumber || 0) - (a.pool.poolNumber || 0);
+          case 'range-edge': {
+            const scoreA = a.m.inRange ? a.m.edgeDistPct : -1000 - Math.abs(a.m.edgeDistPct);
+            const scoreB = b.m.inRange ? b.m.edgeDistPct : -1000 - Math.abs(b.m.edgeDistPct);
+            return scoreA - scoreB;
+          }
+          case 'allocated-desc': return (b.pool.allocated || 0) - (a.pool.allocated || 0);
+          case 'pnl-desc': return b.m.netPnl - a.m.netPnl;
+          case 'pnl-asc': return a.m.netPnl - b.m.netPnl;
+          case 'apr-desc': return b.m.aprPct - a.m.aprPct;
+          case 'number-asc':
+          default:
+            return (a.pool.poolNumber || 0) - (b.pool.poolNumber || 0);
+        }
+      });
+
+      const grid = document.getElementById('pools-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="panel empty-state" style="grid-column:1 / -1;">
+            <h3>Nenhuma pool encontrada neste filtro</h3>
+            <p>Altere o filtro acima ou clique em <strong>+ Nova Pool</strong> para cadastrar.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(({ pool, m }) => {
+        const feesVsIl = m.fees + m.ilUsd;
+        const feesBeatIl = feesVsIl >= 0;
+        const ilClass = m.ilUsd >= 0 ? 'text-green' : 'text-red';
+        const pnlClass = m.netPnl >= 0 ? 'text-green' : 'text-red';
+
+        return `
+          <article class="pool-card ${m.inRange ? '' : 'out-range'}">
+            <div class="pool-head">
+              <div class="pool-title-group">
+                <div class="pool-title-row">
+                  <span class="pool-num mono">#${pool.poolNumber || '?'}</span>
+                  <span class="pool-pair">${pool.pair}</span>
+                  <span class="dex-badge">${pool.dex} • ${pool.feeTier || '0.05%'}</span>
+                </div>
+                <span class="pool-meta-date">
+                  Aberta em ${fmtDateBR(pool.openDate)} • ${m.daysOpen} ${m.daysOpen === 1 ? 'dia' : 'dias'}
+                </span>
+              </div>
+              <span class="range-badge ${m.inRange ? 'in' : 'out'}">
+                <span class="badge-pulse-dot"></span>
+                ${m.inRange ? 'Em Range' : 'Fora do Range'}
+              </span>
+            </div>
+
+            <div class="range-box">
+              <div class="range-top-labels">
+                <span>Atual: <strong class="mono" style="color:var(--text);">${fmtPrice(m.livePrice)}</strong></span>
+                <span class="mono ${m.inRange ? 'text-green' : 'text-red'}">${m.edgeHint}</span>
+              </div>
+              <div class="range-track">
+                <div class="range-zone"></div>
+                <div class="range-bound-tick min"></div>
+                <div class="range-bound-tick max"></div>
+                <div class="range-marker ${m.inRange ? 'in' : 'out'}" style="left:${m.markerPos.toFixed(1)}%;"></div>
+              </div>
+              <div class="range-bottom-labels mono">
+                <span>Mín: ${fmtPrice(pool.minPrice)}</span>
+                <span class="text-dim">P0: ${fmtPrice(m.P0)}</span>
+                <span>Máx: ${fmtPrice(pool.maxPrice)}</span>
+              </div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-cell">
+                <div class="metric-lbl">Alocado</div>
+                <div class="metric-val mono">${fmtUSD(pool.allocated)}</div>
+                <div class="metric-sub mono">${Number(pool.pctAsset).toFixed(0)}% ${m.cfg.tokenSym} / ${Number(pool.pctUsdc).toFixed(0)}% USDC</div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-lbl">Valor Atual</div>
+                <div class="metric-val mono">${fmtUSD(m.currentValue)}</div>
+                <div class="metric-sub mono">${m.curPctAsset.toFixed(0)}% ${m.cfg.tokenSym} / ${m.curPctUsdc.toFixed(0)}% USDC</div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-lbl">Valor se HODL</div>
+                <div class="metric-val mono">${fmtUSD(m.hodlValue)}</div>
+                <div class="metric-sub">Carteira parada</div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-lbl">Impermanent Loss</div>
+                <div class="metric-val mono ${ilClass}">${fmtSignedUSD(m.ilUsd)}</div>
+                <div class="metric-sub mono ${ilClass}">${fmtPct(m.ilPct, true)}</div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-lbl">Taxas Sacadas</div>
+                <div class="metric-val mono text-green">${fmtSignedUSD(m.fees)}</div>
+                <div class="metric-sub mono">${m.monthlyPct.toFixed(2)}%/mês • APR ${m.aprPct.toFixed(1)}%</div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-lbl">P&amp;L Líquido</div>
+                <div class="metric-val mono ${pnlClass}">${fmtSignedUSD(m.netPnl)}</div>
+                <div class="metric-sub mono ${pnlClass}">${fmtPct(m.netPnlPct, true)}</div>
+              </div>
+            </div>
+
+            <div class="pool-actions">
+              <div class="pool-actions-left">
+                <button class="btn btn-sm btn-green" onclick="openWithdrawalModal('${pool.id}')">
+                  + Sacar
+                </button>
+                <span class="pool-il-pill">
+                  <span>Taxas vs IL:</span>
+                  <strong class="mono ${feesBeatIl ? 'text-green' : 'text-red'}">${fmtSignedUSD(feesVsIl)}</strong>
+                </span>
+              </div>
+              <div class="pool-actions-right">
+                ${pool.url ? `<a href="${pool.url}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost" style="text-decoration:none;">Abrir ↗</a>` : ''}
+                <button class="btn btn-sm btn-ghost" onclick="openPoolModal('${pool.id}')">Editar</button>
+                <button class="btn btn-sm btn-ghost-red" onclick="confirmDeletePool('${pool.id}')">Excluir</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       RENDERIZAÇÃO: ABA RENDIMENTOS MENSAIS
+       --------------------------------------------------------------------- */
+    function renderYields() {
+      const now = new Date();
+      const day = now.getDate();
+      const banner = document.getElementById('day30-banner');
+      const title = document.getElementById('day30-title');
+      const sub = document.getElementById('day30-sub');
+
+      if (day === 30) {
+        banner.classList.add('is-day-30');
+        title.textContent = 'Hoje é Dia 30 — Dia de Sacar os Rendimentos!';
+        sub.textContent = 'Lance os ganhos sacados de cada pool para manter o histórico mensal atualizado.';
+      } else {
+        banner.classList.remove('is-day-30');
+        const daysLeft = day < 30 ? (30 - day) : (new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - day + 30);
+        title.textContent = `Próximo saque mensal (Dia 30): faltam ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`;
+        sub.textContent = 'Use o botão "+ Sacar" em qualquer pool ou registre diretamente aqui.';
+      }
+
+      const byMonth = {};
+      const byPool = {};
+      let totalAll = 0;
+
+      withdrawals.forEach((w) => {
+        const amt = Number(w.amount) || 0;
+        totalAll += amt;
+        const m = w.refMonth || (w.date ? w.date.slice(0, 7) : getCurrentMonthISO());
+        byMonth[m] = (byMonth[m] || 0) + amt;
+        byPool[w.poolId] = (byPool[w.poolId] || 0) + amt;
+      });
+
+      const monthsSorted = Object.keys(byMonth).sort();
+      const curMonth = getCurrentMonthISO();
+      const curMonthTotal = byMonth[curMonth] || 0;
+
+      const [cy, cm] = curMonth.split('-').map(Number);
+      const prevDate = new Date(cy, cm - 2, 1);
+      const prevMonthKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+      const prevTotal = byMonth[prevMonthKey] || 0;
+
+      document.getElementById('badge-yields-month').textContent = hideValues ? '•••' : fmtUSD(curMonthTotal, true);
+      document.getElementById('ykpi-total').textContent = fmtUSD(totalAll);
+      document.getElementById('ykpi-count').textContent = `${withdrawals.length} ${withdrawals.length === 1 ? 'lançamento' : 'lançamentos'}`;
+      document.getElementById('ykpi-current').textContent = fmtUSD(curMonthTotal);
+      document.getElementById('ykpi-current-lbl').textContent = `Ref.: ${fmtMonthLabel(curMonth)}`;
+
+      const diffEl = document.getElementById('ykpi-diff');
+      if (prevTotal > 0) {
+        const diffPct = ((curMonthTotal - prevTotal) / prevTotal) * 100;
+        diffEl.textContent = fmtPct(diffPct, true);
+        diffEl.className = 'kpi-pill mono ' + (diffPct >= 0 ? 'pos' : 'neg');
+      } else {
+        diffEl.textContent = '—';
+        diffEl.className = 'kpi-pill mono';
+      }
+
+      const avg = monthsSorted.length ? totalAll / monthsSorted.length : 0;
+      document.getElementById('ykpi-avg').textContent = fmtUSD(avg);
+
+      let bestMonth = '—', bestVal = 0;
+      monthsSorted.forEach((m) => {
+        if (byMonth[m] > bestVal) {
+          bestVal = byMonth[m];
+          bestMonth = fmtMonthLabel(m);
+        }
+      });
+      document.getElementById('ykpi-best').textContent = fmtUSD(bestVal);
+      document.getElementById('ykpi-best-lbl').textContent = bestMonth;
+
+      const chartEl = document.getElementById('yields-chart');
+      document.getElementById('btn-clear-yield-month').style.display = yieldMonthFilter !== 'all' ? 'inline-flex' : 'none';
+
+      if (!monthsSorted.length) {
+        chartEl.innerHTML = `<div class="empty-state" style="width:100%;">Nenhum saque registrado ainda.</div>`;
+      } else {
+        const maxVal = Math.max(...monthsSorted.map((m) => byMonth[m]), 1);
+        chartEl.innerHTML = monthsSorted.map((m) => {
+          const val = byMonth[m];
+          const hPct = Math.max(8, (val / maxVal) * 100);
+          const sel = yieldMonthFilter === m ? 'selected' : '';
+          return `
+            <div class="bar-col ${sel}" onclick="setYieldMonthFilter('${yieldMonthFilter === m ? 'all' : m}')">
+              <span class="bar-val mono">${hideValues ? '•••' : fmtUSD(val, true)}</span>
+              <div class="bar-fill-wrap">
+                <div class="bar-fill" style="height:${hPct}%;"></div>
+              </div>
+              <span class="bar-lbl">${fmtMonthLabel(m)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const breakdownEl = document.getElementById('yields-breakdown');
+      const poolEntries = Object.entries(byPool).sort((a, b) => b[1] - a[1]);
+      if (!poolEntries.length) {
+        breakdownEl.innerHTML = `<div class="empty-state" style="padding:20px;">Os ganhos por pool aparecerão aqui.</div>`;
+      } else {
+        breakdownEl.innerHTML = poolEntries.map(([pid, val]) => {
+          const p = pools.find((x) => x.id === pid);
+          const label = p ? `#${p.poolNumber} ${p.pair} (${p.dex})` : 'Pool removida';
+          const pct = totalAll > 0 ? (val / totalAll) * 100 : 0;
+          return `
+            <div class="breakdown-item">
+              <div class="breakdown-row">
+                <span style="font-weight:600;">${label}</span>
+                <span class="mono text-green">${fmtUSD(val)} <span class="text-dim">(${pct.toFixed(0)}%)</span></span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct.toFixed(1)}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('yield-filter-month').innerHTML = `<option value="all">Todos os meses</option>` +
+        monthsSorted.slice().reverse().map((m) => `<option value="${m}" ${yieldMonthFilter === m ? 'selected' : ''}>${fmtMonthLabel(m)}</option>`).join('');
+
+      document.getElementById('yield-filter-pool').innerHTML = `<option value="all">Todas as pools</option>` +
+        pools.slice().sort((a, b) => (a.poolNumber || 0) - (b.poolNumber || 0)).map((p) =>
+          `<option value="${p.id}" ${yieldPoolFilter === p.id ? 'selected' : ''}>#${p.poolNumber} ${p.pair} • ${p.dex}</option>`
+        ).join('');
+
+      const filteredW = withdrawals.filter((w) => {
+        if (yieldMonthFilter !== 'all' && w.refMonth !== yieldMonthFilter) return false;
+        if (yieldPoolFilter !== 'all' && w.poolId !== yieldPoolFilter) return false;
+        return true;
+      }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('yields-table-sub').textContent = `${filteredW.length} ${filteredW.length === 1 ? 'lançamento' : 'lançamentos'}`;
+      const tbody = document.getElementById('yields-tbody');
+
+      if (!filteredW.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Nenhum saque encontrado para este filtro.</td></tr>`;
+      } else {
+        tbody.innerHTML = filteredW.map((w) => {
+          const p = pools.find((x) => x.id === w.poolId);
+          const poolHtml = p
+            ? `<span class="pool-num mono" style="margin-right:6px;">#${p.poolNumber}</span><strong>${p.pair}</strong> <span class="dex-badge">${p.dex}</span>`
+            : `<span class="text-muted">${w.poolSnapshot || 'Pool removida'}</span>`;
+          return `
+            <tr>
+              <td class="mono">${fmtDateBR(w.date)}</td>
+              <td class="text-accent" style="font-weight:700;">${fmtMonthLabel(w.refMonth)}</td>
+              <td>${poolHtml}</td>
+              <td class="text-muted">${w.note || '—'}</td>
+              <td class="mono text-green" style="font-weight:700;">${fmtSignedUSD(w.amount)}</td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button class="btn btn-sm btn-ghost" onclick="openWithdrawalModal('${w.poolId}', '${w.id}')">Editar</button>
+                <button class="btn btn-sm btn-ghost-red" onclick="confirmDeleteWithdrawal('${w.id}')">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       RENDERIZAÇÃO: ABA FECHAMENTO MENSAL
+       --------------------------------------------------------------------- */
+    function renderClosings() {
+      const sorted = closings.slice().sort((a, b) => (a.month || '').localeCompare(b.month || ''));
+      document.getElementById('badge-closings-count').textContent = sorted.length;
+
+      document.getElementById('closing-month-pills').innerHTML = `
+        <button class="filter-pill ${closingMonthFilter === 'all' ? 'active' : ''}" onclick="setClosingMonthFilter('all')">
+          Todos os meses (${sorted.length})
+        </button>
+      ` + sorted.slice().reverse().map((c) => {
+        const isPos = (Number(c.netResult) || 0) >= 0;
+        const dotColor = isPos ? 'var(--green)' : 'var(--red)';
+        return `
+          <button class="filter-pill ${closingMonthFilter === c.month ? 'active' : ''}" onclick="setClosingMonthFilter('${c.month}')">
+            <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;"></span>
+            ${fmtMonthLabel(c.month)}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('closing-filter-select').innerHTML = `<option value="all">Todos os meses</option>` +
+        sorted.slice().reverse().map((c) =>
+          `<option value="${c.month}" ${closingMonthFilter === c.month ? 'selected' : ''}>${fmtMonthLabel(c.month)}</option>`
+        ).join('');
+
+      const activeList = closingMonthFilter === 'all'
+        ? sorted
+        : sorted.filter((c) => c.month === closingMonthFilter);
+
+      const sumNet = activeList.reduce((s, c) => s + (Number(c.netResult) || 0), 0);
+      const last = activeList.length ? activeList[activeList.length - 1] : null;
+      const wins = sorted.filter((c) => (Number(c.netResult) || 0) >= 0).length;
+      const losses = sorted.length - wins;
+
+      document.getElementById('ckpi-lbl-1').textContent = closingMonthFilter === 'all' ? 'Resultado Acumulado' : `Resultado (${fmtMonthLabel(closingMonthFilter)})`;
+      const totEl = document.getElementById('ckpi-total');
+      totEl.textContent = fmtSignedUSD(sumNet);
+      totEl.className = 'kpi-value mono ' + (sumNet >= 0 ? 'text-green' : 'text-red');
+
+      const lastEl = document.getElementById('ckpi-last');
+      const lastRoiEl = document.getElementById('ckpi-last-roi');
+      if (last) {
+        const net = Number(last.netResult) || 0;
+        const alloc = Number(last.allocated) || 0;
+        const roi = alloc > 0 ? (net / alloc) * 100 : 0;
+        lastEl.textContent = fmtSignedUSD(net);
+        lastEl.className = 'kpi-value mono ' + (net >= 0 ? 'text-green' : 'text-red');
+        lastRoiEl.textContent = fmtPct(roi, true);
+        lastRoiEl.className = 'kpi-pill mono ' + (net >= 0 ? 'pos' : 'neg');
+        document.getElementById('ckpi-last-lbl').textContent = fmtMonthLabel(last.month);
+        document.getElementById('ckpi-equity').textContent = fmtUSD((Number(last.poolsValue) || 0) + (Number(last.fees) || 0));
+      } else {
+        lastEl.textContent = fmtUSD(0);
+        lastEl.className = 'kpi-value mono';
+        lastRoiEl.textContent = '0.00%';
+        lastRoiEl.className = 'kpi-pill mono';
+        document.getElementById('ckpi-last-lbl').textContent = 'Nenhum fechamento';
+        document.getElementById('ckpi-equity').textContent = fmtUSD(0);
+      }
+
+      document.getElementById('ckpi-winrate').innerHTML = `<span class="text-green">${wins}</span> / <span class="text-red">${losses}</span>`;
+      const winPct = sorted.length ? ((wins / sorted.length) * 100).toFixed(0) : 0;
+      document.getElementById('ckpi-winrate-sub').textContent = `${winPct}% de meses positivos`;
+
+      const chartEl = document.getElementById('closings-chart');
+      if (!sorted.length) {
+        chartEl.innerHTML = `<div class="empty-state" style="width:100%;">Registre seu primeiro fechamento mensal para ver o gráfico de ganhos e perdas.</div>`;
+      } else {
+        const maxAbs = Math.max(...sorted.map((c) => Math.abs(Number(c.netResult) || 0)), 1);
+        chartEl.innerHTML = sorted.map((c) => {
+          const val = Number(c.netResult) || 0;
+          const isPos = val >= 0;
+          const hPct = Math.max(10, (Math.abs(val) / maxAbs) * 82);
+          const selCls = closingMonthFilter === c.month ? 'selected' : '';
+          const valLabel = hideValues ? '•••' : fmtSignedUSD(val, true);
+          return `
+            <div class="div-col ${selCls}" onclick="setClosingMonthFilter('${closingMonthFilter === c.month ? 'all' : c.month}')">
+              <div class="div-half top">
+                ${isPos ? `<span class="div-val mono text-green">${valLabel}</span><div class="div-bar pos" style="height:${hPct}%;"></div>` : ''}
+              </div>
+              <div class="div-half bottom">
+                ${!isPos ? `<div class="div-bar neg" style="height:${hPct}%;"></div><span class="div-val mono text-red">${valLabel}</span>` : ''}
+              </div>
+              <span class="bar-lbl" style="margin-top:4px;">${fmtMonthLabel(c.month)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const sideTitle = document.getElementById('closing-side-title');
+      const sideSub = document.getElementById('closing-side-sub');
+      const sideContent = document.getElementById('closing-side-content');
+
+      if (closingMonthFilter !== 'all' && activeList.length === 1) {
+        const c = activeList[0];
+        const net = Number(c.netResult) || 0;
+        const alloc = Number(c.allocated) || 0;
+        const roi = alloc > 0 ? (net / alloc) * 100 : 0;
+        sideTitle.textContent = `Detalhes de ${fmtMonthLabel(c.month)}`;
+        sideSub.textContent = c.note || 'Fechamento selecionado';
+        sideContent.innerHTML = `
+          <div class="preview-box">
+            <div class="preview-row"><span class="text-muted">Capital Alocado</span><strong class="mono">${fmtUSD(c.allocated)}</strong></div>
+            <div class="preview-row"><span class="text-muted">Valor das Pools</span><strong class="mono">${fmtUSD(c.poolsValue)}</strong></div>
+            <div class="preview-row"><span class="text-muted">Taxas no Mês</span><strong class="mono text-green">${fmtSignedUSD(c.fees)}</strong></div>
+            <div class="preview-row"><span class="text-muted">Impermanent Loss</span><strong class="mono ${(c.il || 0) >= 0 ? 'text-green' : 'text-red'}">${fmtSignedUSD(c.il)}</strong></div>
+            <div class="preview-row" style="padding-top:6px;border-top:1px solid var(--border);">
+              <span class="text-muted">Resultado Líquido</span>
+              <strong class="mono ${net >= 0 ? 'text-green' : 'text-red'}">${fmtSignedUSD(net)} (${fmtPct(roi, true)})</strong>
+            </div>
+          </div>
+        `;
+      } else if (sorted.length) {
+        sideTitle.textContent = 'Destaques do Período';
+        sideSub.textContent = `${sorted.length} meses consolidados`;
+        const best = sorted.reduce((a, b) => (Number(b.netResult) > Number(a.netResult) ? b : a), sorted[0]);
+        const worst = sorted.reduce((a, b) => (Number(b.netResult) < Number(a.netResult) ? b : a), sorted[0]);
+        const avg = sorted.reduce((s, c) => s + (Number(c.netResult) || 0), 0) / sorted.length;
+        sideContent.innerHTML = `
+          <div class="preview-box">
+            <div class="preview-row"><span class="text-muted">Melhor Mês (${fmtMonthLabel(best.month)})</span><strong class="mono text-green">${fmtSignedUSD(best.netResult)}</strong></div>
+            <div class="preview-row"><span class="text-muted">Pior Mês (${fmtMonthLabel(worst.month)})</span><strong class="mono ${(worst.netResult || 0) >= 0 ? 'text-green' : 'text-red'}">${fmtSignedUSD(worst.netResult)}</strong></div>
+            <div class="preview-row"><span class="text-muted">Média Mensal</span><strong class="mono ${avg >= 0 ? 'text-green' : 'text-red'}">${fmtSignedUSD(avg)}</strong></div>
+          </div>
+        `;
+      } else {
+        sideTitle.textContent = 'Destaques do Período';
+        sideSub.textContent = 'Aguardando primeiro fechamento';
+        sideContent.innerHTML = `<div class="empty-state" style="padding:18px;">Clique em <strong>+ Registrar Fechamento</strong> para salvar o resultado do mês.</div>`;
+      }
+
+      document.getElementById('closings-table-sub').textContent = `${activeList.length} ${activeList.length === 1 ? 'mês exibido' : 'meses exibidos'}`;
+      const tbody = document.getElementById('closings-tbody');
+      if (!activeList.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Nenhum fechamento mensal registrado.</td></tr>`;
+      } else {
+        tbody.innerHTML = activeList.slice().reverse().map((c) => {
+          const net = Number(c.netResult) || 0;
+          const alloc = Number(c.allocated) || 0;
+          const roi = alloc > 0 ? (net / alloc) * 100 : 0;
+          return `
+            <tr>
+              <td class="text-accent" style="font-weight:700;">${fmtMonthLabel(c.month)}</td>
+              <td class="mono">${fmtUSD(c.allocated)}</td>
+              <td class="mono">${fmtUSD(c.poolsValue)}</td>
+              <td class="mono text-green">${fmtSignedUSD(c.fees)}</td>
+              <td class="mono ${(c.il || 0) >= 0 ? 'text-green' : 'text-red'}">${fmtSignedUSD(c.il)}</td>
+              <td class="mono ${net >= 0 ? 'text-green' : 'text-red'}" style="font-weight:700;">
+                ${fmtSignedUSD(net)} <span style="font-size:11px;">(${fmtPct(roi, true)})</span>
+              </td>
+              <td class="text-muted">${c.note || '—'}</td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button class="btn btn-sm btn-ghost" onclick="openClosingModal('${c.id}')">Editar</button>
+                <button class="btn btn-sm btn-ghost-red" onclick="confirmDeleteClosing('${c.id}')">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAll() {
+      renderTicker();
+      renderPools();
+      renderYields();
+      renderClosings();
+    }
+
+    /* ---------------------------------------------------------------------
+       MODAIS & AÇÕES DO USUÁRIO
+       --------------------------------------------------------------------- */
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function selectPoolPair(pair) {
+      selectedModalPair = PAIR_CONFIG[pair] ? pair : 'WBTC/USDC';
+      const cfg = PAIR_CONFIG[selectedModalPair];
+      document.querySelectorAll('#pair-selector .pair-opt').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.pair === selectedModalPair);
+      });
+      document.getElementById('lbl-asset-sym').textContent = cfg.tokenSym;
+      document.getElementById('lbl-asset-sym-2').textContent = cfg.tokenSym;
+      if (!document.getElementById('pool-edit-id').value) {
+        document.getElementById('pool-fee').value = cfg.defaultFee;
+      }
+      updatePoolPreview();
+    }
+
+    function syncPctInputs(source) {
+      let assetPct = 50;
+      if (source === 'asset') {
+        assetPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('pool-pct-asset').value) || 0));
+      } else if (source === 'usdc') {
+        const usdcPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('pool-pct-usdc').value) || 0));
+        assetPct = 100 - usdcPct;
+      } else {
+        assetPct = parseFloat(document.getElementById('pool-pct-slider').value) || 0;
+      }
+      const usdcPct = Math.round((100 - assetPct) * 100) / 100;
+      assetPct = Math.round(assetPct * 100) / 100;
+
+      if (source !== 'asset') document.getElementById('pool-pct-asset').value = assetPct;
+      if (source !== 'usdc') document.getElementById('pool-pct-usdc').value = usdcPct;
+      document.getElementById('pool-pct-slider').value = assetPct;
+
+      const uniWrap = document.getElementById('unilateral-p0-wrap');
+      if (assetPct >= 99.99) {
+        uniWrap.style.display = 'flex';
+        const p0Input = document.getElementById('pool-unilateral-p0');
+        if (!p0Input.value) {
+          const cfg = PAIR_CONFIG[selectedModalPair];
+          p0Input.value = prices[cfg.asset]?.price || '';
+        }
+      } else {
+        uniWrap.style.display = 'none';
+      }
+      updatePoolPreview();
+    }
+
+    function applyCurrentPriceRatio() {
+      const Pa = parseFloat(document.getElementById('pool-min').value);
+      const Pb = parseFloat(document.getElementById('pool-max').value);
+      if (!Pa || !Pb || Pb <= Pa) {
+        showToast('Preencha Range Mínimo e Máximo válidos primeiro.', 'error');
+        return;
+      }
+      const cfg = PAIR_CONFIG[selectedModalPair];
+      const liveP = prices[cfg.asset]?.price || 0;
+      const w = v3AssetWeight(liveP, Pa, Pb) * 100;
+      document.getElementById('pool-pct-asset').value = w.toFixed(1);
+      syncPctInputs('asset');
+      showToast(`Proporção ajustada para o preço atual (${fmtPrice(liveP)})`, 'info');
+    }
+
+    function updatePoolPreview() {
+      const Pa = parseFloat(document.getElementById('pool-min').value);
+      const Pb = parseFloat(document.getElementById('pool-max').value);
+      const alloc = parseFloat(document.getElementById('pool-allocated').value);
+      const pctAsset = parseFloat(document.getElementById('pool-pct-asset').value);
+      const uniP0 = parseFloat(document.getElementById('pool-unilateral-p0').value);
+
+      const p0El = document.getElementById('prev-p0');
+      const tokEl = document.getElementById('prev-tokens');
+
+      if (!Pa || !Pb || Pb <= Pa || !alloc || alloc <= 0 || isNaN(pctAsset)) {
+        p0El.textContent = 'Preencha range e valor alocado';
+        tokEl.textContent = '—';
+        return;
+      }
+
+      const cfg = PAIR_CONFIG[selectedModalPair];
+      const tempPool = {
+        id: 'preview',
+        pair: selectedModalPair,
+        dex: cfg.dex,
+        minPrice: Pa,
+        maxPrice: Pb,
+        allocated: alloc,
+        pctAsset,
+        pctUsdc: 100 - pctAsset,
+        unilateralP0: uniP0 || null,
+        openDate: getTodayISO(),
+      };
+      const m = computePoolMetrics(tempPool);
+      p0El.textContent = fmtPrice(m.P0);
+      tokEl.textContent = `${m.x0.toFixed(cfg.decimals)} ${cfg.tokenSym} + ${fmtUSD(m.y0, true)} USDC`;
+    }
+
+    function openPoolModal(editId = null, prefill = null) {
+      document.getElementById('pool-edit-id').value = editId || '';
+      if (editId) {
+        const p = pools.find((x) => x.id === editId);
+        if (!p) return;
+        document.getElementById('modal-pool-title').textContent = `Editar Pool #${p.poolNumber}`;
+        selectPoolPair(p.pair);
+        document.getElementById('pool-min').value = p.minPrice;
+        document.getElementById('pool-max').value = p.maxPrice;
+        document.getElementById('pool-allocated').value = p.allocated;
+        document.getElementById('pool-open-date').value = p.openDate || getTodayISO();
+        document.getElementById('pool-fee').value = p.feeTier || '0.05%';
+        document.getElementById('pool-url').value = p.url || '';
+        document.getElementById('pool-pct-asset').value = p.pctAsset;
+        document.getElementById('pool-unilateral-p0').value = p.unilateralP0 || '';
+        syncPctInputs('asset');
+      } else {
+        document.getElementById('modal-pool-title').textContent = `Nova Pool #${nextPoolNumber}`;
+        const pair = prefill?.pair || 'WBTC/USDC';
+        selectPoolPair(pair);
+        const cfg = PAIR_CONFIG[pair];
+        const live = prices[cfg.asset]?.price || 100;
+        document.getElementById('pool-min').value = Math.round(live * 0.85 * 100) / 100;
+        document.getElementById('pool-max').value = Math.round(live * 1.15 * 100) / 100;
+        document.getElementById('pool-allocated').value = '';
+        document.getElementById('pool-open-date').value = getTodayISO();
+        document.getElementById('pool-fee').value = cfg.defaultFee;
+        document.getElementById('pool-url').value = prefill?.url || '';
+        document.getElementById('pool-pct-asset').value = 50;
+        document.getElementById('pool-unilateral-p0').value = '';
+        syncPctInputs('asset');
+      }
+      openModal('modal-pool');
+    }
+
+    function parseAndOpenLink() {
+      const input = document.getElementById('quick-link-input');
+      const rawUrl = (input.value || '').trim();
+      if (!rawUrl) {
+        openPoolModal();
+        return;
+      }
+
+      const lower = rawUrl.toLowerCase();
+      let detectedPair = 'WBTC/USDC';
+      if (lower.includes('orca.so') || lower.includes('sol')) detectedPair = 'SOL/USDC';
+      else if (lower.includes('cbbtc')) detectedPair = 'cbBTC/USDC';
+      else if (lower.includes('weth') || lower.includes('eth')) detectedPair = 'WETH/USDC';
+      else if (lower.includes('wbtc') || lower.includes('btc')) detectedPair = 'WBTC/USDC';
+
+      input.value = '';
+      showToast(`Link lido: ${detectedPair} (${PAIR_CONFIG[detectedPair].dex})`, 'info');
+      openPoolModal(null, { pair: detectedPair, url: rawUrl });
+    }
+
+    function savePool() {
+      const editId = document.getElementById('pool-edit-id').value;
+      const minPrice = parseFloat(document.getElementById('pool-min').value);
+      const maxPrice = parseFloat(document.getElementById('pool-max').value);
+      const allocated = parseFloat(document.getElementById('pool-allocated').value);
+      const pctAsset = parseFloat(document.getElementById('pool-pct-asset').value);
+      const pctUsdc = Math.round((100 - pctAsset) * 100) / 100;
+      const openDate = document.getElementById('pool-open-date').value || getTodayISO();
+      const feeTier = document.getElementById('pool-fee').value;
+      const url = (document.getElementById('pool-url').value || '').trim();
+      const uniP0Val = parseFloat(document.getElementById('pool-unilateral-p0').value);
+
+      if (!minPrice || !maxPrice || maxPrice <= minPrice) {
+        showToast('O Range Máximo precisa ser maior que o Range Mínimo.', 'error');
+        return;
+      }
+      if (!allocated || allocated <= 0) {
+        showToast('Informe o valor total alocado em USD.', 'error');
+        return;
+      }
+
+      const cfg = PAIR_CONFIG[selectedModalPair];
+      if (editId) {
+        const idx = pools.findIndex((p) => p.id === editId);
+        if (idx !== -1) {
+          pools[idx] = {
+            ...pools[idx],
+            pair: selectedModalPair,
+            dex: cfg.dex,
+            feeTier,
+            openDate,
+            minPrice,
+            maxPrice,
+            allocated,
+            pctAsset,
+            pctUsdc,
+            unilateralP0: pctAsset >= 99.99 && uniP0Val > 0 ? uniP0Val : null,
+            url,
+          };
+          showToast(`Pool #${pools[idx].poolNumber} atualizada!`, 'success');
+        }
+      } else {
+        const num = nextPoolNumber++;
+        pools.push({
+          id: 'pool-' + Date.now(),
+          poolNumber: num,
+          pair: selectedModalPair,
+          dex: cfg.dex,
+          feeTier,
+          openDate,
+          minPrice,
+          maxPrice,
+          allocated,
+          pctAsset,
+          pctUsdc,
+          unilateralP0: pctAsset >= 99.99 && uniP0Val > 0 ? uniP0Val : null,
+          url,
+        });
+        showToast(`Pool #${num} cadastrada com sucesso!`, 'success');
+      }
+
+      closeModal('modal-pool');
+      renderAll();
+      persistState();
+    }
+
+    function confirmDeletePool(poolId) {
+      const p = pools.find((x) => x.id === poolId);
+      if (!p) return;
+      document.getElementById('confirm-title').textContent = `Excluir Pool #${p.poolNumber}?`;
+      document.getElementById('confirm-message').textContent = `A pool #${p.poolNumber} (${p.pair}) será removida da lista ativa. Os saques já registrados no histórico permanecerão salvos.`;
+      pendingConfirmAction = () => {
+        withdrawals.forEach((w) => {
+          if (w.poolId === poolId && !w.poolSnapshot) {
+            w.poolSnapshot = `#${p.poolNumber} ${p.pair} (${p.dex})`;
+          }
+        });
+        pools = pools.filter((x) => x.id !== poolId);
+        renderAll();
+        persistState();
+        showToast(`Pool #${p.poolNumber} excluída.`, 'info');
+      };
+      openModal('modal-confirm');
+    }
+
+    /* ---------------------------------------------------------------------
+       SAQUES (RENDIMENTOS MENSAIS)
+       --------------------------------------------------------------------- */
+    function openWithdrawalModal(poolId = null, editId = null) {
+      if (!pools.length && !editId) {
+        showToast('Cadastre ao menos uma pool antes de registrar um saque.', 'info');
+        return;
+      }
+      const sel = document.getElementById('w-pool-id');
+      const sortedPools = pools.slice().sort((a, b) => (a.poolNumber || 0) - (b.poolNumber || 0));
+      sel.innerHTML = sortedPools.map((p) =>
+        `<option value="${p.id}">#${p.poolNumber} ${p.pair} • ${p.dex}</option>`
+      ).join('');
+
+      document.getElementById('w-edit-id').value = editId || '';
+      if (editId) {
+        const w = withdrawals.find((x) => x.id === editId);
+        if (!w) return;
+        document.getElementById('modal-withdrawal-title').textContent = 'Editar Saque de Ganhos';
+        sel.value = w.poolId;
+        document.getElementById('w-amount').value = w.amount;
+        document.getElementById('w-month').value = w.refMonth;
+        document.getElementById('w-date').value = w.date;
+        document.getElementById('w-note').value = w.note || '';
+      } else {
+        document.getElementById('modal-withdrawal-title').textContent = 'Registrar Saque de Ganhos';
+        if (poolId) sel.value = poolId;
+        document.getElementById('w-amount').value = '';
+        document.getElementById('w-month').value = getCurrentMonthISO();
+        document.getElementById('w-date').value = getTodayISO();
+        document.getElementById('w-note').value = 'Saque mensal dia 30';
+      }
+      openModal('modal-withdrawal');
+    }
+
+    function setWithdrawalDay30() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const lastDay = new Date(y, m, 0).getDate();
+      const d = Math.min(30, lastDay);
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      document.getElementById('w-date').value = `${ym}-${String(d).padStart(2, '0')}`;
+      document.getElementById('w-month').value = ym;
+    }
+
+    function saveWithdrawal() {
+      const editId = document.getElementById('w-edit-id').value;
+      const poolId = document.getElementById('w-pool-id').value;
+      const amount = parseFloat(document.getElementById('w-amount').value);
+      const refMonth = document.getElementById('w-month').value || getCurrentMonthISO();
+      const date = document.getElementById('w-date').value || getTodayISO();
+      const note = (document.getElementById('w-note').value || '').trim();
+
+      if (!poolId) {
+        showToast('Selecione uma pool.', 'error');
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast('Informe um valor sacado maior que zero.', 'error');
+        return;
+      }
+
+      const p = pools.find((x) => x.id === poolId);
+      const poolSnapshot = p ? `#${p.poolNumber} ${p.pair} (${p.dex})` : '';
+
+      if (editId) {
+        const idx = withdrawals.findIndex((x) => x.id === editId);
+        if (idx !== -1) {
+          withdrawals[idx] = { ...withdrawals[idx], poolId, poolSnapshot, amount, refMonth, date, note };
+          showToast('Saque atualizado!', 'success');
+        }
+      } else {
+        withdrawals.push({
+          id: 'w-' + Date.now(),
+          poolId,
+          poolSnapshot,
+          amount,
+          refMonth,
+          date,
+          note,
+        });
+        showToast(`Saque de ${fmtUSD(amount, true)} registrado!`, 'success');
+      }
+
+      closeModal('modal-withdrawal');
+      renderAll();
+      persistState();
+    }
+
+    function confirmDeleteWithdrawal(wId) {
+      document.getElementById('confirm-title').textContent = 'Excluir saque?';
+      document.getElementById('confirm-message').textContent = 'O valor também será descontado das taxas sacadas da respectiva pool.';
+      pendingConfirmAction = () => {
+        withdrawals = withdrawals.filter((x) => x.id !== wId);
+        renderAll();
+        persistState();
+        showToast('Saque excluído.', 'info');
+      };
+      openModal('modal-confirm');
+    }
+
+    /* ---------------------------------------------------------------------
+       FECHAMENTO MENSAL
+       --------------------------------------------------------------------- */
+    function prefillClosingFromMonth(force = false) {
+      const editId = document.getElementById('c-edit-id').value;
+      if (editId && !force) return;
+      const ym = document.getElementById('c-month').value || getCurrentMonthISO();
+
+      let totAlloc = 0, totCur = 0, totIl = 0;
+      pools.forEach((p) => {
+        const m = computePoolMetrics(p);
+        totAlloc += Number(p.allocated) || 0;
+        totCur += m.currentValue;
+        totIl += m.ilUsd;
+      });
+      const monthFees = withdrawals
+        .filter((w) => w.refMonth === ym)
+        .reduce((s, w) => s + (Number(w.amount) || 0), 0);
+
+      document.getElementById('c-allocated').value = totAlloc.toFixed(2);
+      document.getElementById('c-pools-val').value = totCur.toFixed(2);
+      document.getElementById('c-fees').value = monthFees.toFixed(2);
+      document.getElementById('c-il').value = totIl.toFixed(2);
+      recalcClosingNet();
+    }
+
+    function recalcClosingNet() {
+      const alloc = parseFloat(document.getElementById('c-allocated').value) || 0;
+      const cur = parseFloat(document.getElementById('c-pools-val').value) || 0;
+      const fees = parseFloat(document.getElementById('c-fees').value) || 0;
+      document.getElementById('c-net').value = ((cur + fees) - alloc).toFixed(2);
+    }
+
+    function openClosingModal(editId = null) {
+      document.getElementById('c-edit-id').value = editId || '';
+      if (editId) {
+        const c = closings.find((x) => x.id === editId);
+        if (!c) return;
+        document.getElementById('modal-closing-title').textContent = `Editar Fechamento (${fmtMonthLabel(c.month)})`;
+        document.getElementById('c-month').value = c.month;
+        document.getElementById('c-allocated').value = c.allocated;
+        document.getElementById('c-pools-val').value = c.poolsValue;
+        document.getElementById('c-fees').value = c.fees;
+        document.getElementById('c-il').value = c.il;
+        document.getElementById('c-net').value = c.netResult;
+        document.getElementById('c-note').value = c.note || '';
+      } else {
+        document.getElementById('modal-closing-title').textContent = 'Registrar Fechamento Mensal';
+        document.getElementById('c-month').value = getCurrentMonthISO();
+        document.getElementById('c-note').value = '';
+        prefillClosingFromMonth(true);
+      }
+      openModal('modal-closing');
+    }
+
+    function saveClosing() {
+      const editId = document.getElementById('c-edit-id').value;
+      const month = document.getElementById('c-month').value;
+      const allocated = parseFloat(document.getElementById('c-allocated').value) || 0;
+      const poolsValue = parseFloat(document.getElementById('c-pools-val').value) || 0;
+      const fees = parseFloat(document.getElementById('c-fees').value) || 0;
+      const il = parseFloat(document.getElementById('c-il').value) || 0;
+      const netResult = parseFloat(document.getElementById('c-net').value);
+      const note = (document.getElementById('c-note').value || '').trim();
+
+      if (!month) {
+        showToast('Selecione o mês de referência.', 'error');
+        return;
+      }
+      if (isNaN(netResult)) {
+        showToast('Informe o resultado líquido do mês.', 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = closings.findIndex((x) => x.id === editId);
+        if (idx !== -1) {
+          closings[idx] = { ...closings[idx], month, allocated, poolsValue, fees, il, netResult, note };
+          showToast('Fechamento atualizado!', 'success');
+        }
+      } else {
+        const existingIdx = closings.findIndex((x) => x.month === month);
+        if (existingIdx !== -1) {
+          closings[existingIdx] = { ...closings[existingIdx], allocated, poolsValue, fees, il, netResult, note };
+          showToast(`Fechamento de ${fmtMonthLabel(month)} atualizado!`, 'success');
+        } else {
+          closings.push({
+            id: 'cl-' + Date.now(),
+            month, allocated, poolsValue, fees, il, netResult, note,
+          });
+          showToast(`Fechamento de ${fmtMonthLabel(month)} salvo!`, 'success');
+        }
+      }
+
+      closeModal('modal-closing');
+      renderAll();
+      persistState();
+    }
+
+    function confirmDeleteClosing(cId) {
+      document.getElementById('confirm-title').textContent = 'Excluir fechamento mensal?';
+      document.getElementById('confirm-message').textContent = 'Este registro mensal será removido do gráfico e do histórico.';
+      pendingConfirmAction = () => {
+        closings = closings.filter((x) => x.id !== cId);
+        if (closingMonthFilter !== 'all' && !closings.some((x) => x.month === closingMonthFilter)) {
+          closingMonthFilter = 'all';
+        }
+        renderAll();
+        persistState();
+        showToast('Fechamento excluído.', 'info');
+      };
+      openModal('modal-confirm');
+    }
+
+    /* ---------------------------------------------------------------------
+       PREÇO MANUAL, TEMA, PRIVACIDADE, NAVEGAÇÃO & BACKUP
+       --------------------------------------------------------------------- */
+    function openManualPriceModal(sym) {
+      document.getElementById('edit-price-sym').value = sym;
+      document.getElementById('modal-price-title').textContent = `Simular / Ajustar ${sym}`;
+      document.getElementById('edit-price-val').value = prices[sym]?.price || '';
+      openModal('modal-price');
+    }
+
+    function saveManualPrice() {
+      const sym = document.getElementById('edit-price-sym').value;
+      const val = parseFloat(document.getElementById('edit-price-val').value);
+      if (!val || val <= 0) {
+        showToast('Informe um preço válido.', 'error');
+        return;
+      }
+      manualPriceOverride = true;
+      applyLivePriceUpdate(sym, val);
+      document.getElementById('price-dot').className = 'status-dot warn';
+      document.getElementById('price-source-txt').textContent = 'Simulação Manual';
+      closeModal('modal-price');
+      renderAll();
+      showToast(`Preço de ${sym} simulado em ${fmtPrice(val)} (clique em Atualizar para voltar ao vivo)`, 'info');
+    }
+
+    function applyThemeUI() {
+      document.body.setAttribute('data-theme', currentTheme);
+      document.querySelectorAll('.theme-dot').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.themeBtn === currentTheme);
+      });
+    }
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      applyThemeUI();
+      persistState();
+    }
+
+    function applyPrivacyUI() {
+      const icon = document.getElementById('privacy-icon');
+      const btn = document.getElementById('btn-privacy');
+      if (icon) {
+        icon.innerHTML = hideValues
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      }
+      if (btn) btn.title = hideValues ? 'Mostrar valores' : 'Ocultar valores';
+    }
+
+    function togglePrivacy() {
+      hideValues = !hideValues;
+      applyPrivacyUI();
+      renderAll();
+      persistState();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      document.querySelectorAll('.tab-view').forEach((sec) => {
+        sec.classList.toggle('active', sec.id === `view-${tab}`);
+      });
+    }
+
+    function setPoolFilter(filter) {
+      poolFilter = filter;
+      document.querySelectorAll('#pool-filters .filter-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderPools();
+    }
+
+    function setPoolSort(val) {
+      poolSort = val;
+      renderPools();
+      persistState();
+    }
+
+    function setYieldMonthFilter(val) {
+      yieldMonthFilter = val;
+      renderYields();
+    }
+
+    function setYieldPoolFilter(val) {
+      yieldPoolFilter = val;
+      renderYields();
+    }
+
+    function setClosingMonthFilter(val) {
+      closingMonthFilter = val;
+      renderClosings();
+    }
+
+    function openBackupModal() {
+      document.getElementById('backup-stats').textContent =
+        `${pools.length} pools • ${withdrawals.length} saques • ${closings.length} fechamentos`;
+      updateCloudUI(
+        currentUser ? 'live' : 'warn',
+        currentUser ? 'Supabase Ativo' : 'Entrar p/ Nuvem'
+      );
+      openModal('modal-backup');
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'PoolControl',
+        exportedAt: new Date().toISOString(),
+        pools,
+        withdrawals,
+        closings,
+        nextPoolNumber,
+        currentTheme,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `poolcontrol-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exportado com sucesso!', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.pools)) {
+            showToast('Arquivo de backup inválido.', 'error');
+            return;
+          }
+          pools = data.pools;
+          withdrawals = Array.isArray(data.withdrawals) ? data.withdrawals : [];
+          closings = Array.isArray(data.closings) ? data.closings : [];
+          nextPoolNumber = Number(data.nextPoolNumber) || (pools.reduce((m, p) => Math.max(m, p.poolNumber || 0), 0) + 1);
+          if (data.currentTheme) {
+            currentTheme = data.currentTheme;
+            applyThemeUI();
+          }
+          closeModal('modal-backup');
+          renderAll();
+          persistState();
+          showToast(`Backup importado (${pools.length} pools)!`, 'success');
+        } catch (_) {
+          showToast('Erro ao ler o arquivo JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof pendingConfirmAction === 'function') {
+        pendingConfirmAction();
+        pendingConfirmAction = null;
+      }
+      closeModal('modal-confirm');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+      }
+    });
+
+    Object.assign(window, {
+      switchTab,
+      setTheme,
+      togglePrivacy,
+      fetchMarketPrices,
+      openManualPriceModal,
+      saveManualPrice,
+      parseAndOpenLink,
+      setPoolFilter,
+      setPoolSort,
+      openPoolModal,
+      selectPoolPair,
+      syncPctInputs,
+      applyCurrentPriceRatio,
+      updatePoolPreview,
+      savePool,
+      confirmDeletePool,
+      openWithdrawalModal,
+      setWithdrawalDay30,
+      saveWithdrawal,
+      confirmDeleteWithdrawal,
+      setYieldMonthFilter,
+      setYieldPoolFilter,
+      openClosingModal,
+      prefillClosingFromMonth,
+      recalcClosingNet,
+      saveClosing,
+      confirmDeleteClosing,
+      setClosingMonthFilter,
+      openBackupModal,
+      handleSupabaseSignIn,
+      handleSupabaseSignUp,
+      handleSupabaseSignOut,
+      forceSyncNow,
+      exportBackupJSON,
+      importBackupJSON,
+      closeModal,
+    });
+
+    /* ---------------------------------------------------------------------
+       INICIALIZAÇÃO
+       --------------------------------------------------------------------- */
+    function initApp() {
+      if (!loadLocalBackup()) {
+        loadDefaultState();
+      }
+      applyThemeUI();
+      applyPrivacyUI();
+      const sortEl = document.getElementById('pool-sort-select');
+      if (sortEl) sortEl.value = poolSort;
+      renderAll();
+      initSupabaseSync();
+      fetchMarketPrices(false);
+      connectPriceStream();
+      setInterval(() => {
+        if (!manualPriceOverride && (!wsSocket || wsSocket.readyState !== 1)) {
+          fetchMarketPrices(false);
+        }
+      }, 30000);
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
