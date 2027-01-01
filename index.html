@@ -788,7 +788,12 @@
           <div class="kpi-card">
             <div class="kpi-lbl">Total Sacado</div>
             <div class="kpi-val mono text-green" id="ykpi-total">$0.00</div>
-            <div class="kpi-sub">Soma de todas as retiradas</div>
+            <div class="kpi-sub" id="ykpi-total-sub">Soma de todas as retiradas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl" id="ykpi-overall-lbl">% de Taxas no Geral</div>
+            <div class="kpi-val mono text-green" id="ykpi-overall-pct">+0.00%</div>
+            <div class="kpi-sub" id="ykpi-overall-sub">Sobre o capital total alocado</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-lbl">% de Taxas no Geral</div>
@@ -1519,7 +1524,13 @@
       const overallPct = baseAlloc > 0 ? (filteredFees / baseAlloc) * 100 : 0;
 
       document.getElementById('ykpi-total').textContent = fmtUSD(filteredFees);
+      document.getElementById('ykpi-total-sub').textContent =
+        (selectedPool || yieldMonthFilter !== 'all') ? 'Soma das retiradas filtradas' : 'Soma de todas as retiradas';
+      document.getElementById('ykpi-overall-lbl').textContent =
+        selectedPool ? `% de Taxas na Pool #${selectedPool.poolNumber}` : '% de Taxas no Geral';
       document.getElementById('ykpi-overall-pct').textContent = `+${overallPct.toFixed(2)}%`;
+      document.getElementById('ykpi-overall-sub').textContent =
+        selectedPool ? `Sobre o capital da pool (${fmtUSD(baseAlloc)})` : 'Sobre o capital total alocado';
       document.getElementById('ykpi-count').textContent = filtered.length;
       document.getElementById('ykpi-last').textContent = filtered.length ? fmtUSD(filtered[0].amount) : '$0.00';
       document.getElementById('ykpi-last-sub').textContent = filtered.length ? (filtered[0].date || '—') : '—';
