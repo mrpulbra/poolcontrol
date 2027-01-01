@@ -366,7 +366,7 @@
           <div id="wd-total-kpi" class="text-xl sm:text-2xl font-bold tabular-nums" style="color: var(--green);">$0.00</div>
         </div>
         <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
-          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Retorno Médio (%)</div>
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">% de Taxas no Geral</div>
           <div id="wd-pct-kpi" class="text-xl sm:text-2xl font-bold tabular-nums" style="color: var(--green);">+0.00%</div>
         </div>
         <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
@@ -1031,6 +1031,40 @@
       }
     }
 
+    function findPoolForWithdrawal(w) {
+      if (!w) return null;
+      const wid = String(w.poolId || '').trim();
+      if (!wid) return null;
+
+      // 1. Busca exata por rawId ou id
+      let p = state.pools.find(x =>
+        String(x.rawId) === wid ||
+        String(x.id) === wid ||
+        String(x.poolNumber) === wid
+      );
+      if (p) return p;
+
+      // 2. Compatibilidade com IDs antigos (ex: "pool-imp-6" -> "#6")
+      const impMatch = wid.match(/pool-imp-(\d+)/i);
+      if (impMatch) {
+        const num = Number(impMatch[1]);
+        p = state.pools.find(x => Number(x.poolNumber) === num || Number(x.id) === num);
+        if (p) return p;
+      }
+
+      // 3. Compatibilidade via poolSnapshot (ex: "#5 WBTC/USDC (Uniswap)")
+      if (w.poolSnapshot) {
+        const snapMatch = String(w.poolSnapshot).match(/#(\d+)/);
+        if (snapMatch) {
+          const num = Number(snapMatch[1]);
+          p = state.pools.find(x => Number(x.poolNumber) === num || Number(x.id) === num);
+          if (p) return p;
+        }
+      }
+
+      return null;
+    }
+
     function renderWithdrawals() {
       const select = document.getElementById('wd-pool');
       const dateInput = document.getElementById('wd-date');
@@ -1043,21 +1077,17 @@
       updateWithdrawalPctPreview();
 
       const list = document.getElementById('withdrawals-list');
+      const totalFromWithdrawals = state.withdrawals.reduce((acc, w) => acc + Number(w.amount || 0), 0);
       const totalFeesFromPools = state.pools.reduce((acc, p) => acc + Number(p.fees || 0), 0);
+      const totalSacado = totalFromWithdrawals > 0 ? totalFromWithdrawals : totalFeesFromPools;
+      const totalAllocated = state.pools.reduce((acc, p) => acc + Number(p.allocated || 0), 0);
+      const overallPct = totalAllocated > 0 ? (totalSacado / totalAllocated) * 100 : 0;
+
       const count = state.withdrawals.length;
       const lastAmt = count ? Number(state.withdrawals[0].amount || 0) : 0;
 
-      let pctSum = 0, pctCount = 0;
-      state.withdrawals.forEach(w => {
-        const p = state.pools.find(x => String(x.rawId) === String(w.poolId) || String(x.id) === String(w.poolId));
-        if (p && p.allocated > 0) {
-          pctSum += (Number(w.amount || 0) / p.allocated) * 100;
-          pctCount++;
-        }
-      });
-
-      document.getElementById('wd-total-kpi').textContent = '$' + fmt(totalFeesFromPools);
-      document.getElementById('wd-pct-kpi').textContent = `+${(pctCount ? pctSum / pctCount : 0).toFixed(2)}%`;
+      document.getElementById('wd-total-kpi').textContent = '$' + fmt(totalSacado);
+      document.getElementById('wd-pct-kpi').textContent = `+${overallPct.toFixed(2)}%`;
       document.getElementById('wd-last-kpi').textContent = '$' + fmt(lastAmt);
       document.getElementById('wd-count-kpi').textContent = count;
 
@@ -1067,16 +1097,21 @@
       }
 
       list.innerHTML = state.withdrawals.map(w => {
-        const p = state.pools.find(x => String(x.rawId) === String(w.poolId) || String(x.id) === String(w.poolId));
+        const p = findPoolForWithdrawal(w);
         const pct = (p && p.allocated > 0) ? (Number(w.amount || 0) / p.allocated) * 100 : null;
+        const displayTitle = p
+          ? `#${p.id} ${p.pair}`
+          : (w.pair || w.poolSnapshot || 'Pool ' + w.poolId);
+        const displayDex = p ? p.dex : (w.dex || '');
+
         return `
         <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
           <div>
-            <div class="text-sm font-bold">${w.pair || (p ? p.pair : 'Pool ' + w.poolId)} <span class="text-xs font-normal" style="color: var(--text-dim);">• ${w.dex || (p ? p.dex : '')}</span></div>
-            <div class="text-xs" style="color: var(--text-muted);">${w.date || '-'}${w.note ? ' • ' + w.note : ''}</div>
+            <div class="text-sm font-bold">${displayTitle} ${displayDex ? `<span class="text-xs font-normal" style="color: var(--text-dim);">• ${displayDex}</span>` : ''}</div>
+            <div class="text-xs" style="color: var(--text-muted);">${w.date || '-'}${w.note ? ' • ' + w.note : ''}${p ? ` • Alocado: $${fmt(p.allocated)}` : ''}</div>
           </div>
           <div class="flex items-center gap-2.5">
-            ${pct !== null ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums" style="background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border);">+${pct.toFixed(2)}%</span>` : ''}
+            ${pct !== null ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums" style="background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border);">+${pct.toFixed(2)}%</span>` : ''}
             <span class="text-sm font-bold tabular-nums" style="color: var(--green);">+$${fmt(w.amount)}</span>
             <button onclick="deleteWithdrawal('${w.id}')" title="Remover" class="text-xs px-2 py-1 rounded-lg border" style="border-color: var(--red-border); color: var(--red);">✕</button>
           </div>
