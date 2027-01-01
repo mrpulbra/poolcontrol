@@ -642,10 +642,25 @@
 
     /* Mobile bottom nav */
     .mobile-nav { display: none; }
+    .mobile-only { display: none; }
+    .mobile-ticker {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 11.5px;
+    }
 
     @media (max-width: 980px) {
       .app-shell { grid-template-columns: 1fr; }
       .sidebar { display: none; }
+      .mobile-only { display: inline-flex; }
+      .mobile-ticker { display: flex; }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .pools-grid { grid-template-columns: 1fr; }
       .split-grid { grid-template-columns: 1fr; }
@@ -657,7 +672,7 @@
         border-top: 1px solid var(--border);
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        padding: 6px 8px;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
         z-index: 90;
       }
       .mobile-nav button {
@@ -675,7 +690,8 @@
     }
     @media (max-width: 520px) {
       .kpi-grid { grid-template-columns: 1fr; }
-      .main { padding: 16px 14px 86px; }
+      .main { padding: 16px 14px calc(86px + env(safe-area-inset-bottom)); }
+      .list-row { flex-direction: column; align-items: flex-start; }
     }
   </style>
 </head>
@@ -730,12 +746,16 @@
           <p class="page-sub" id="page-sub">Clique em qualquer card para abrir o painel completo de detalhes.</p>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-sm mobile-only" onclick="openAuthModal()" title="Nuvem Supabase">☁</button>
+          <button class="btn btn-sm mobile-only" onclick="exportBackup()" title="Exportar Backup JSON">⬇</button>
           <button class="btn btn-sm" id="btn-privacy" onclick="togglePrivacy()" title="Ocultar ou mostrar valores">👁</button>
           <button class="btn btn-sm" id="btn-theme" onclick="toggleTheme()">☀ Claro</button>
           <button class="btn btn-sm" onclick="fetchPrices(true)" title="Atualizar cotações">↻</button>
           <button class="btn btn-primary" onclick="openPoolModal()">+ Nova Pool</button>
         </div>
       </header>
+
+      <div class="mobile-ticker mono" id="mobile-ticker"></div>
 
       <!-- ================= ABA 1: POOLS ================= -->
       <section id="view-pools" class="tab-view active">
@@ -794,11 +814,6 @@
             <div class="kpi-lbl" id="ykpi-overall-lbl">% de Taxas no Geral</div>
             <div class="kpi-val mono text-green" id="ykpi-overall-pct">+0.00%</div>
             <div class="kpi-sub" id="ykpi-overall-sub">Sobre o capital total alocado</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-lbl">% de Taxas no Geral</div>
-            <div class="kpi-val mono text-green" id="ykpi-overall-pct">+0.00%</div>
-            <div class="kpi-sub">Sobre o capital total alocado</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-lbl">Última Retirada</div>
@@ -1380,6 +1395,12 @@
           <strong class="mono">${fmtPrice(prices[sym])}</strong>
         </div>
       `).join('');
+      const mt = document.getElementById('mobile-ticker');
+      if (mt) {
+        mt.innerHTML = ['BTC', 'ETH', 'SOL'].map((sym) => `
+          <span><span class="text-muted">${sym}</span> <strong>${fmtPrice(prices[sym])}</strong></span>
+        `).join('');
+      }
     }
 
     function renderPools() {
@@ -1622,13 +1643,23 @@
       document.getElementById('closings-list').innerHTML = filtered.length ? filtered.map((c) => {
         const net = Number(c.netResult) || 0;
         const roi = c.allocated > 0 ? (net / c.allocated) * 100 : 0;
+        const idxAsc = sorted.findIndex((x) => String(x.id) === String(c.id));
+        const prev = idxAsc > 0 ? sorted[idxAsc - 1] : null;
+        const diff = prev ? net - (Number(prev.netResult) || 0) : null;
+        const diffBadge = diff !== null
+          ? `<span class="mono ${diff >= 0 ? 'text-green' : 'text-red'}" style="font-size:11px;font-weight:600;">${diff >= 0 ? '▲' : '▼'} ${fmtSigned(diff)} vs ${prev.month}</span>`
+          : '';
         return `
           <div class="list-row">
             <div>
-              <strong>${c.month}</strong>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${c.month}</strong>
+                ${diffBadge}
+              </div>
               <div class="text-dim" style="font-size:11.5px;">Aloc: ${fmtUSD(c.allocated)} • Pools: ${fmtUSD(c.poolsValue)} • Taxas: ${fmtUSD(c.fees)} • IL: ${fmtSigned(c.il)}</div>
+              ${c.note ? `<div class="text-muted" style="font-size:11.5px;margin-top:3px;">📝 ${c.note}</div>` : ''}
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong class="mono ${net >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(net)} (${fmtPct(roi)})</strong>
               <button class="btn btn-sm" onclick="editClosing('${c.id}')">Editar</button>
               <button class="btn btn-sm btn-red" onclick="deleteClosing('${c.id}')">✕</button>
