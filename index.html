@@ -611,6 +611,15 @@
       gap: 14px;
       margin-bottom: 16px;
     }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .chart-span-2 {
+      grid-column: 1 / -1;
+    }
     .kv-list { display: flex; flex-direction: column; gap: 8px; }
     .kv-row {
       display: flex;
@@ -754,6 +763,7 @@
       .pools-grid { grid-template-columns: 1fr; }
       .split-grid { grid-template-columns: 1fr; }
       .dex-grid { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
       .mobile-nav {
         position: fixed;
         bottom: 0; left: 0; right: 0;
@@ -992,36 +1002,54 @@
 
         <div class="dex-grid" id="dex-breakdown"></div>
 
-        <div class="panel" style="margin-bottom:16px;">
-          <div class="chart-toolbar">
-            <div>
-              <div class="panel-title">Evolução Mensal (Lucro vs Prejuízo)</div>
-              <div class="panel-sub" style="margin-bottom:0;">Verde = mês positivo • Vermelho = mês negativo</div>
+        <div class="charts-grid">
+          <div class="panel chart-span-2">
+            <div class="chart-toolbar">
+              <div>
+                <div class="panel-title">Evolução Patrimonial</div>
+                <div class="panel-sub" style="margin-bottom:0;">Patrimônio total mês a mês (Valor nas Pools + Taxas)</div>
+              </div>
+              <div class="chart-switch" id="equity-chart-switch">
+                <button data-t="bar" onclick="setChartType('equity','bar')">Barra</button>
+                <button data-t="pie" onclick="setChartType('equity','pie')">Pizza</button>
+                <button class="active" data-t="line" onclick="setChartType('equity','line')">Linha</button>
+                <button data-t="hbar" onclick="setChartType('equity','hbar')">Horizontal</button>
+              </div>
             </div>
-            <div class="chart-switch" id="pnl-chart-switch">
-              <button class="active" data-t="bar" onclick="setChartType('pnl','bar')">Barra</button>
-              <button data-t="pie" onclick="setChartType('pnl','pie')">Pizza</button>
-              <button data-t="line" onclick="setChartType('pnl','line')">Linha</button>
-              <button data-t="hbar" onclick="setChartType('pnl','hbar')">Horizontal</button>
-            </div>
+            <div id="equity-chart"></div>
           </div>
-          <div id="closings-chart"></div>
-        </div>
 
-        <div class="panel" style="margin-bottom:16px;">
-          <div class="chart-toolbar">
-            <div>
-              <div class="panel-title">Ganho de Taxas por Mês</div>
-              <div class="panel-sub" style="margin-bottom:0;">Total de taxas coletadas em cada mês</div>
+          <div class="panel">
+            <div class="chart-toolbar">
+              <div>
+                <div class="panel-title">Evolução Mensal (Lucro vs Prejuízo)</div>
+                <div class="panel-sub" style="margin-bottom:0;">Verde = positivo • Vermelho = negativo</div>
+              </div>
+              <div class="chart-switch" id="pnl-chart-switch">
+                <button class="active" data-t="bar" onclick="setChartType('pnl','bar')">Barra</button>
+                <button data-t="pie" onclick="setChartType('pnl','pie')">Pizza</button>
+                <button data-t="line" onclick="setChartType('pnl','line')">Linha</button>
+                <button data-t="hbar" onclick="setChartType('pnl','hbar')">Horizontal</button>
+              </div>
             </div>
-            <div class="chart-switch" id="fees-chart-switch">
-              <button class="active" data-t="bar" onclick="setChartType('fees','bar')">Barra</button>
-              <button data-t="pie" onclick="setChartType('fees','pie')">Pizza</button>
-              <button data-t="line" onclick="setChartType('fees','line')">Linha</button>
-              <button data-t="hbar" onclick="setChartType('fees','hbar')">Horizontal</button>
-            </div>
+            <div id="closings-chart"></div>
           </div>
-          <div id="fees-chart"></div>
+
+          <div class="panel">
+            <div class="chart-toolbar">
+              <div>
+                <div class="panel-title">Ganho de Taxas por Mês</div>
+                <div class="panel-sub" style="margin-bottom:0;">Total de taxas coletadas em cada mês</div>
+              </div>
+              <div class="chart-switch" id="fees-chart-switch">
+                <button class="active" data-t="bar" onclick="setChartType('fees','bar')">Barra</button>
+                <button data-t="pie" onclick="setChartType('fees','pie')">Pizza</button>
+                <button data-t="line" onclick="setChartType('fees','line')">Linha</button>
+                <button data-t="hbar" onclick="setChartType('fees','hbar')">Horizontal</button>
+              </div>
+            </div>
+            <div id="fees-chart"></div>
+          </div>
         </div>
 
         <div class="controls-row">
@@ -1244,6 +1272,7 @@
     let closingFilter = 'all';
     let yieldMonthFilter = 'all';
     let yieldPoolFilter = 'all';
+    let equityChartType = 'line';
     let pnlChartType = 'bar';
     let feesChartType = 'bar';
     let activeDrawerId = null;
@@ -1732,6 +1761,13 @@
 
       const sorted = closings.slice().sort((a, b) => (a.month || '').localeCompare(b.month || ''));
       renderGenericChart(
+        'equity-chart',
+        sorted.map((c) => ({ label: c.month, value: (Number(c.poolsValue) || 0) + (Number(c.fees) || 0) })),
+        equityChartType,
+        true,
+        'Registre seu primeiro fechamento para ver a evolução patrimonial.'
+      );
+      renderGenericChart(
         'closings-chart',
         sorted.map((c) => ({ label: c.month, value: Number(c.netResult) || 0 })),
         pnlChartType,
@@ -1814,9 +1850,10 @@
     const PIE_COLORS = ['#10b981', '#7c5cff', '#38bdf8', '#f59e0b', '#f43f5e', '#a855f7', '#14b8a6', '#fb7185'];
 
     function setChartType(which, type) {
+      if (which === 'equity') equityChartType = type;
       if (which === 'pnl') pnlChartType = type;
       if (which === 'fees') feesChartType = type;
-      const groupId = which === 'pnl' ? 'pnl-chart-switch' : 'fees-chart-switch';
+      const groupId = which === 'equity' ? 'equity-chart-switch' : (which === 'pnl' ? 'pnl-chart-switch' : 'fees-chart-switch');
       document.querySelectorAll(`#${groupId} button`).forEach((b) => b.classList.toggle('active', b.dataset.t === type));
       renderClosings();
     }
