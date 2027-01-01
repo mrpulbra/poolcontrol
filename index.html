@@ -3,47 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PoolControl — Modelo C (Premium Fintech)</title>
+  <title>PoolControl — Modelo C</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* =====================================================================
+       DESIGN TOKENS — MODELO C (PREMIUM FINTECH CARDS)
+       ===================================================================== */
     :root {
       --bg: #0b0e14;
-      --surface: #121721;
-      --surface-2: #181f2c;
+      --bg-sidebar: #0e121a;
+      --card: #121722;
+      --card-hover: #171d2b;
+      --surface: #0f141e;
       --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f4f6;
-      --text-muted: #9ca3af;
-      --text-dim: #6b7280;
-      --accent: #6366f1;
-      --accent-hover: #818cf8;
-      --accent-soft: rgba(99, 102, 241, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f5f8;
+      --text-muted: #98a2b3;
+      --text-dim: #667085;
+
+      --accent: #7c5cff;
+      --accent-hover: #9075ff;
+      --accent-bg: rgba(124, 92, 255, 0.14);
+      --accent-border: rgba(124, 92, 255, 0.35);
+
       --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.14);
+      --green-bg: rgba(16, 185, 129, 0.13);
+      --green-border: rgba(16, 185, 129, 0.28);
+
       --red: #f43f5e;
-      --red-soft: rgba(244, 63, 94, 0.14);
+      --red-bg: rgba(244, 63, 94, 0.13);
+      --red-border: rgba(244, 63, 94, 0.28);
+
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       --radius: 16px;
       --radius-sm: 10px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
     body[data-theme="light"] {
       --bg: #f4f6fa;
-      --surface: #ffffff;
-      --surface-2: #f1f5f9;
-      --border: rgba(15, 23, 42, 0.08);
+      --bg-sidebar: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f9fafb;
+      --surface: #f1f4f9;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
       --text: #0f172a;
       --text-muted: #475569;
-      --text-dim: #94a3b8;
-      --accent: #4f46e5;
-      --accent-hover: #4338ca;
-      --accent-soft: rgba(79, 70, 229, 0.1);
-      --green: #059669;
-      --green-soft: rgba(5, 150, 105, 0.12);
-      --red: #e11d48;
-      --red-soft: rgba(225, 29, 72, 0.1);
-      --shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+      --text-dim: #64748b;
+
+      --accent: #6344f5;
+      --accent-hover: #5335e2;
+      --accent-bg: rgba(99, 68, 245, 0.1);
+      --accent-border: rgba(99, 68, 245, 0.28);
+
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -62,344 +77,652 @@
     .text-red { color: var(--red) !important; }
     .text-muted { color: var(--text-muted) !important; }
     .text-dim { color: var(--text-dim) !important; }
+    .text-accent { color: var(--accent) !important; }
 
-    /* LAYOUT PRINCIPAL */
-    .app { display: flex; min-height: 100vh; }
+    /* =====================================================================
+       LAYOUT COM SIDEBAR + CONTEÚDO
+       ===================================================================== */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+      min-height: 100vh;
+    }
 
-    /* SIDEBAR DESKTOP */
     .sidebar {
-      width: 248px;
-      background: var(--surface);
+      background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       padding: 20px 16px;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 20px;
       position: sticky;
       top: 0;
       height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #38bdf8);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
-    .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
-    .brand-logo {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: var(--accent); color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 16px;
-    }
-    .brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.02em; }
-    .brand-sub { font-size: 11px; color: var(--text-dim); display: block; margin-top: -2px; }
+    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; display: block; }
+    .brand-sub { font-size: 11px; color: var(--text-dim); }
 
-    .nav { display: flex; flex-direction: column; gap: 4px; }
-    .nav-btn {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 10px 12px; border-radius: 11px;
-      background: transparent; border: none; color: var(--text-muted);
-      font-family: inherit; font-size: 13.5px; font-weight: 600;
-      cursor: pointer; transition: all 0.15s ease; text-align: left;
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s ease;
     }
-    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
-    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .nav-item:hover { background: var(--surface); color: var(--text); }
+    .nav-item.active {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--text);
+      font-weight: 600;
+    }
     .nav-badge {
-      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      background: var(--surface-2); color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-muted);
     }
-    .nav-btn.active .nav-badge { background: var(--accent); color: #fff; }
+    .nav-item.active .nav-badge { background: var(--accent); color: #fff; }
 
-    .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
-    .cloud-card {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
-      cursor: pointer; transition: border-color 0.15s ease;
+    .sidebar-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      padding: 0 6px;
+      margin-bottom: 6px;
     }
-    .cloud-card:hover { border-color: var(--accent); }
-    .cloud-row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); }
-    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .dot.warn { background: #f59e0b; }
+    .ticker-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ticker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .ticker-sym { font-weight: 700; color: var(--text-muted); }
 
-    /* MAIN */
-    .main { flex: 1; min-width: 0; padding: 22px 26px 88px; }
+    .sidebar-footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cloud-btn {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .cloud-btn:hover { border-color: var(--border-strong); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #f59e0b; }
+    .dot.live { background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+
+    /* =====================================================================
+       ÁREA PRINCIPAL
+       ===================================================================== */
+    .main {
+      padding: 22px 26px 80px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
     .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 14px; flex-wrap: wrap; margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
     }
     .page-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
     .page-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
     .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* BOTÕES */
     .btn {
-      font-family: inherit; font-size: 12.5px; font-weight: 600;
-      padding: 8px 13px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); cursor: pointer; display: inline-flex;
-      align-items: center; justify-content: center; gap: 6px;
-      transition: all 0.15s ease; white-space: nowrap;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 8px 13px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
-    .btn:hover { background: var(--surface-2); }
+    .btn:hover { border-color: var(--border-strong); background: var(--card-hover); }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
-    .btn-red { background: var(--red-soft); border-color: transparent; color: var(--red); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-green { background: var(--green); border-color: var(--green); color: #052e16; }
+    .btn-green:hover { filter: brightness(1.08); }
+    .btn-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
 
     /* KPIs */
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px; margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
     .kpi-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px 18px;
-      display: flex; flex-direction: column; gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
     }
-    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); }
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
     .kpi-val { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-    .kpi-sub { font-size: 11.5px; color: var(--text-muted); }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
 
-    /* TICKER */
-    .ticker-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .ticker-chip {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 999px; padding: 5px 12px; font-size: 12px;
-      display: inline-flex; align-items: center; gap: 6px;
-    }
-
-    /* FILTROS */
-    .controls {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+    /* Controles & Filtros */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
     }
     .pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .pill {
-      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text-muted); font-size: 12px;
-      font-weight: 600; cursor: pointer; transition: all 0.15s ease;
-    }
-    .pill:hover { color: var(--text); }
-    .pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-    .input, .select {
-      background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); font-family: inherit; font-size: 12.5px;
-      padding: 8px 12px; border-radius: 10px; outline: none;
-      max-width: 100%;
-    }
-    .input:focus, .select:focus { border-color: var(--accent); }
-
-    /* GRID DE POOLS */
-    .pools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .pool-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px 18px;
-      display: flex; flex-direction: column; gap: 13px;
-      cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .pool-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
-    .pool-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .pool-title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 7px; }
-    .pool-num {
-      font-size: 11px; font-weight: 700; padding: 2px 7px;
-      border-radius: 6px; background: var(--surface-2); color: var(--text-muted);
-    }
-    .pool-dex { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
-    .status-badge {
-      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 5px;
-    }
-    .status-badge.in { background: var(--green-soft); color: var(--green); }
-    .status-badge.out { background: var(--red-soft); color: var(--red); }
-
-    /* BARRA DE RANGE (SÓLIDA & CLEAN) */
-    .range-wrap { display: flex; flex-direction: column; gap: 6px; }
-    .range-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); }
-    .range-track {
-      position: relative; height: 6px; background: var(--surface-2);
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
       border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .pill.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+
+    .select, .input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      outline: none;
+    }
+    .select:focus, .input:focus { border-color: var(--accent); }
+
+    /* =====================================================================
+       CARDS DAS POOLS (CLEAN + BARRA DE RANGE ESMERALDA / CORAL)
+       ===================================================================== */
+    .pools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .pool-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .pool-card::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 3px;
+      background: var(--green);
+      opacity: 0.7;
+    }
+    .pool-card.out::before { background: var(--red); }
+    .pool-card:hover { transform: translateY(-2px); border-color: var(--border-strong); background: var(--card-hover); }
+
+    .pool-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pool-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pool-num {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    .pool-pair { font-size: 16px; font-weight: 800; letter-spacing: -0.015em; }
+    .pool-dex { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; }
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      white-space: nowrap;
+    }
+    .status-badge.out { background: var(--red-bg); color: var(--red); }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .range-track {
+      position: relative;
+      height: 7px;
+      background: var(--surface);
+      border-radius: 999px;
+      margin-bottom: 16px;
     }
     .range-zone {
-      position: absolute; left: 12%; right: 12%; top: 0; bottom: 0;
-      border-radius: 999px; background: rgba(16, 185, 129, 0.42);
+      position: absolute;
+      left: 12%; right: 12%; top: 0; bottom: 0;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.35);
     }
-    .pool-card.out .range-zone { background: rgba(244, 63, 94, 0.28); }
-    .range-dot {
-      position: absolute; top: 50%; width: 11px; height: 11px;
-      border-radius: 50%; transform: translate(-50%, -50%);
-      border: 2px solid var(--surface);
+    .pool-card.out .range-zone { background: rgba(244, 63, 94, 0.3); }
+    .range-pin {
+      position: absolute;
+      top: 50%;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 2px solid var(--card);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
     }
-    .range-dot.in { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
-    .range-dot.out { background: var(--red); box-shadow: 0 0 8px rgba(244, 63, 94, 0.6); }
+    .pool-card.out .range-pin { background: var(--red); box-shadow: 0 0 8px rgba(244, 63, 94, 0.65); }
 
     .pool-metrics {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px; padding-top: 10px; border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
     }
-    .m-lbl { font-size: 10.5px; color: var(--text-dim); }
-    .m-val { font-size: 13px; font-weight: 700; margin-top: 1px; }
+    .pm-lbl { font-size: 10.5px; color: var(--text-dim); margin-bottom: 2px; }
+    .pm-val { font-size: 13.5px; font-weight: 700; }
 
-    /* PAINÉIS & SEÇÕES */
-    .tab-view { display: none; }
-    .tab-view.active { display: block; }
-    .two-col { display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+    /* =====================================================================
+       PAINÉIS, FORMULÁRIOS E HISTÓRICO
+       ===================================================================== */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
     .panel {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
     }
-    .panel-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
-    .panel-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+    .panel-title { font-size: 15px; font-weight: 700; }
+    .panel-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; margin-bottom: 14px; }
 
-    /* LISTAS */
-    .list { display: flex; flex-direction: column; gap: 10px; }
-    .list-item {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    .form-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; min-width: 0; }
+    .form-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+    .form-grid-2 .input,
+    .form-grid-2 .select,
+    .form-field .input,
+    .form-field .select {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .preview-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .list-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .fee-pct-badge {
-      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      background: var(--green-soft); color: var(--green);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
     }
 
-    /* FORMULÁRIOS */
-    .form-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; min-width: 0; }
-    .form-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-dim); }
-    .form-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .form-grid-2 .input, .form-grid-2 .select, .form-field .input, .form-field .select {
-      width: 100%; min-width: 0;
+    /* Gráfico de barras Fechamento Mensal */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      height: 150px;
+      padding: 12px 6px 4px;
+      overflow-x: auto;
     }
-    .preview-chip {
-      background: var(--green-soft); color: var(--green);
-      border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 600;
-      display: flex; justify-content: space-between; margin-bottom: 10px;
+    .bar-col {
+      flex: 1;
+      min-width: 54px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
     }
+    .bar-fill { width: 32px; border-radius: 6px 6px 2px 2px; min-height: 6px; }
+    .bar-fill.pos { background: var(--green); }
+    .bar-fill.neg { background: var(--red); }
 
-    /* GRÁFICO FECHAMENTO */
-    .chart-wrap {
-      display: flex; align-items: stretch; gap: 10px; height: 170px;
-      overflow-x: auto; padding: 8px 4px;
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
     }
-    .chart-col {
-      flex: 1; min-width: 56px; display: flex; flex-direction: column;
-      align-items: center; justify-content: space-between; gap: 4px;
+    .kv-list { display: flex; flex-direction: column; gap: 8px; }
+    .kv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
     }
-    .chart-half { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; }
-    .chart-half.top { justify-content: flex-end; border-bottom: 1px solid var(--border); padding-bottom: 3px; }
-    .chart-half.bottom { justify-content: flex-start; padding-top: 3px; }
-    .chart-bar { width: 28px; min-height: 4px; border-radius: 6px; }
-    .chart-bar.pos { background: var(--green); }
-    .chart-bar.neg { background: var(--red); }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
 
-    /* DRAWER LATERAL */
+    /* =====================================================================
+       DRAWER LATERAL (DETALHES DA POOL)
+       ===================================================================== */
     .drawer-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-      backdrop-filter: blur(4px); display: none; justify-content: flex-end; z-index: 100;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: flex-end;
+      z-index: 120;
     }
     .drawer-backdrop.open { display: flex; }
     .drawer {
-      width: 100%; max-width: 440px; height: 100%;
-      background: var(--surface); border-left: 1px solid var(--border);
-      padding: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      background: var(--card);
+      border-left: 1px solid var(--border-strong);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      box-shadow: var(--shadow);
     }
-    .drawer-head { display: flex; align-items: center; justify-content: space-between; }
-    .detail-box {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 9px;
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .detail-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; gap: 8px; }
+    .exit-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-    /* MODAIS */
+    /* =====================================================================
+       MODAIS & TOASTS
+       ===================================================================== */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
-      padding: 16px; z-index: 120;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 140;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 460px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
-      display: flex; flex-direction: column; gap: 14px; max-height: 92vh; overflow-y: auto;
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      max-height: 92vh;
+      overflow-y: auto;
     }
-    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
     .modal-title { font-size: 16px; font-weight: 800; }
-    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
-
-    /* BOTTOM NAV MOBILE */
-    .bottom-nav {
-      display: none; position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--surface); border-top: 1px solid var(--border);
-      padding: 8px 12px; justify-content: space-around; z-index: 80;
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 2px 6px;
     }
-    .bnav-btn {
-      background: transparent; border: none; color: var(--text-muted);
-      font-family: inherit; font-size: 11px; font-weight: 600;
-      padding: 6px 12px; border-radius: 8px; cursor: pointer;
-    }
-    .bnav-btn.active { color: var(--accent); background: var(--accent-soft); }
 
-    /* TOAST */
-    #toasts { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+    #toasts {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .toast {
-      background: var(--surface); border: 1px solid var(--border);
-      border-left: 4px solid var(--accent); padding: 10px 14px;
-      border-radius: 10px; font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow);
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
     }
     .toast.ok { border-left-color: var(--green); }
     .toast.err { border-left-color: var(--red); }
 
-    @media (max-width: 1100px) {
-      .pools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .two-col { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 780px) {
+    /* Mobile bottom nav */
+    .mobile-nav { display: none; }
+
+    @media (max-width: 980px) {
+      .app-shell { grid-template-columns: 1fr; }
       .sidebar { display: none; }
-      .bottom-nav { display: flex; }
-      .main { padding: 16px 14px 86px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .pools-grid { grid-template-columns: 1fr; }
+      .split-grid { grid-template-columns: 1fr; }
+      .dex-grid { grid-template-columns: 1fr; }
+      .mobile-nav {
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        background: var(--bg-sidebar);
+        border-top: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 6px 8px;
+        z-index: 90;
+      }
+      .mobile-nav button {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 4px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .mobile-nav button.active { background: var(--accent-bg); color: var(--accent); }
+    }
+    @media (max-width: 520px) {
       .kpi-grid { grid-template-columns: 1fr; }
+      .main { padding: 16px 14px 86px; }
     }
   </style>
 </head>
 <body data-theme="dark">
-  <div class="app">
+  <div class="app-shell">
     <!-- SIDEBAR -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-logo">P</div>
         <div>
-          <span class="brand-title">PoolControl</span>
+          <span class="brand-name">PoolControl</span>
           <span class="brand-sub">Modelo C • CLMM</span>
         </div>
       </div>
 
-      <nav class="nav">
-        <button class="nav-btn active" data-tab="pools" onclick="switchTab('pools')">
-          <span>Pools Ativas</span>
-          <span class="nav-badge" id="badge-pools">0</span>
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="pools" onclick="switchTab('pools')">
+          <span>📊 Pools Ativas</span>
+          <span class="nav-badge" id="nav-count-pools">0</span>
         </button>
-        <button class="nav-btn" data-tab="yields" onclick="switchTab('yields')">
-          <span>Ganhos / Retiradas</span>
-          <span class="nav-badge" id="badge-withdrawals">0</span>
+        <button class="nav-item" data-tab="yields" onclick="switchTab('yields')">
+          <span>💸 Ganhos / Retiradas</span>
+          <span class="nav-badge" id="nav-count-yields">0</span>
         </button>
-        <button class="nav-btn" data-tab="closings" onclick="switchTab('closings')">
-          <span>Fechamento Mensal</span>
-          <span class="nav-badge" id="badge-closings">0</span>
+        <button class="nav-item" data-tab="closings" onclick="switchTab('closings')">
+          <span>📅 Fechamento Mensal</span>
+          <span class="nav-badge" id="nav-count-closings">0</span>
         </button>
       </nav>
 
-      <div class="sidebar-bottom">
-        <div class="cloud-card" onclick="openAuthModal()">
-          <div class="cloud-row">
-            <span class="dot" id="cloud-dot"></span>
-            <span id="cloud-label">Entrar p/ Nuvem</span>
-          </div>
-          <span class="text-dim" style="font-size:11px;" id="cloud-sub">Clique para conectar Supabase</span>
-        </div>
-        <button class="btn" onclick="exportBackup()">⬇ Exportar Backup JSON</button>
+      <div>
+        <div class="sidebar-section-label">Cotações ao vivo</div>
+        <div class="ticker-card" id="sidebar-ticker"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="cloud-btn" onclick="openAuthModal()">
+          <span class="dot" id="cloud-dot"></span>
+          <span id="cloud-label">Entrar p/ Nuvem</span>
+        </button>
+        <button class="cloud-btn" onclick="exportBackup()">
+          <span>⬇ Exportar Backup JSON</span>
+        </button>
       </div>
     </aside>
 
-    <!-- MAIN -->
+    <!-- CONTEÚDO PRINCIPAL -->
     <main class="main">
       <header class="topbar">
         <div>
@@ -407,92 +730,88 @@
           <p class="page-sub" id="page-sub">Clique em qualquer card para abrir o painel completo de detalhes.</p>
         </div>
         <div class="topbar-actions">
-          <button class="btn" onclick="togglePrivacy()" id="btn-privacy" title="Ocultar ou mostrar valores">👁</button>
-          <button class="btn" onclick="toggleTheme()" id="btn-theme">☀ Claro</button>
-          <button class="btn" onclick="fetchPrices(true)">↻</button>
+          <button class="btn btn-sm" id="btn-privacy" onclick="togglePrivacy()" title="Ocultar ou mostrar valores">👁</button>
+          <button class="btn btn-sm" id="btn-theme" onclick="toggleTheme()">☀ Claro</button>
+          <button class="btn btn-sm" onclick="fetchPrices(true)" title="Atualizar cotações">↻</button>
           <button class="btn btn-primary" onclick="openPoolModal()">+ Nova Pool</button>
         </div>
       </header>
 
-      <!-- ABA 1: POOLS -->
+      <!-- ================= ABA 1: POOLS ================= -->
       <section id="view-pools" class="tab-view active">
-        <div class="ticker-row" id="ticker-row"></div>
-
         <div class="kpi-grid">
           <div class="kpi-card">
-            <span class="kpi-label">Total Alocado</span>
-            <span class="kpi-val mono" id="kpi-alloc">$0.00</span>
-            <span class="kpi-sub">Capital inicial</span>
+            <div class="kpi-lbl">Capital Alocado</div>
+            <div class="kpi-val mono" id="kpi-alloc">$0.00</div>
+            <div class="kpi-sub">Total inicial depositado</div>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Valor Atual</span>
-            <span class="kpi-val mono" id="kpi-current">$0.00</span>
-            <span class="kpi-sub">Cálculo CLMM V3 ao vivo</span>
+            <div class="kpi-lbl">Valor Atual nas Pools</div>
+            <div class="kpi-val mono" id="kpi-cur">$0.00</div>
+            <div class="kpi-sub">Cálculo CLMM V3 ao vivo</div>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">P&amp;L Líquido</span>
-            <span class="kpi-val mono" id="kpi-pnl">$0.00</span>
-            <span class="kpi-sub" id="kpi-pnl-pct">0.00%</span>
-            <span class="kpi-sub mono" id="kpi-pnl-breakdown" style="font-size:10.5px;margin-top:2px;">—</span>
+            <div class="kpi-lbl">P&amp;L Líquido</div>
+            <div class="kpi-val mono" id="kpi-pnl">$0.00</div>
+            <div class="kpi-sub mono" id="kpi-pnl-pct">0.00%</div>
+            <div class="kpi-sub" id="kpi-pnl-breakdown" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;font-size:11px;"></div>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Taxas Sacadas</span>
-            <span class="kpi-val mono text-green" id="kpi-fees">$0.00</span>
-            <span class="kpi-sub" id="kpi-range">0 / 0 em range</span>
+            <div class="kpi-lbl">Taxas Sacadas</div>
+            <div class="kpi-val mono text-green" id="kpi-fees">$0.00</div>
+            <div class="kpi-sub" id="kpi-range">0 / 0 em range</div>
           </div>
         </div>
 
-        <div class="controls">
+        <div class="controls-row">
           <div class="pills" id="pool-filters">
             <button class="pill active" data-f="all" onclick="setPoolFilter('all')">Todas</button>
             <button class="pill" data-f="Uniswap" onclick="setPoolFilter('Uniswap')">Uniswap</button>
             <button class="pill" data-f="Orca" onclick="setPoolFilter('Orca')">Orca</button>
             <button class="pill" data-f="in" onclick="setPoolFilter('in')">Em Range</button>
-            <button class="pill" data-f="out" onclick="setPoolFilter('out')">Fora do Range</button>
+            <button class="pill" data-f="out" onclick="setPoolFilter('out')">Fora</button>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input class="input" id="pool-search" placeholder="Buscar par ou #..." oninput="renderPools()" style="width:160px;" />
-            <select class="select" id="pool-sort" onchange="poolSort=this.value; renderPools(); saveState();">
-              <option value="number-asc">#1 → #N</option>
-              <option value="range-edge">Mais perto de sair</option>
-              <option value="pnl-desc">Maior P&amp;L</option>
-              <option value="allocated-desc">Maior Capital</option>
-            </select>
-          </div>
+          <select class="select" id="pool-sort" onchange="poolSort=this.value; renderPools(); saveState();">
+            <option value="num-asc">#1 → #N (Ordem)</option>
+            <option value="range-edge">Mais perto de sair</option>
+            <option value="pnl-desc">Maior P&amp;L</option>
+            <option value="alloc-desc">Maior capital</option>
+          </select>
         </div>
 
         <div class="pools-grid" id="pools-grid"></div>
       </section>
 
-      <!-- ABA 2: GANHOS / RETIRADAS -->
+      <!-- ================= ABA 2: GANHOS / RETIRADAS ================= -->
       <section id="view-yields" class="tab-view">
         <div class="kpi-grid">
           <div class="kpi-card">
-            <span class="kpi-label">Total Sacado</span>
-            <span class="kpi-val mono text-green" id="ykpi-total">$0.00</span>
-            <span class="kpi-sub">Soma das retiradas</span>
+            <div class="kpi-lbl">Total Sacado</div>
+            <div class="kpi-val mono text-green" id="ykpi-total">$0.00</div>
+            <div class="kpi-sub">Soma de todas as retiradas</div>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">% de Taxas no Geral</span>
-            <span class="kpi-val mono text-green" id="ykpi-pct">0.00%</span>
-            <span class="kpi-sub">Sobre o capital alocado</span>
+            <div class="kpi-lbl">% de Taxas no Geral</div>
+            <div class="kpi-val mono text-green" id="ykpi-overall-pct">+0.00%</div>
+            <div class="kpi-sub">Sobre o capital total alocado</div>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Última Retirada</span>
-            <span class="kpi-val mono" id="ykpi-last">$0.00</span>
-            <span class="kpi-sub" id="ykpi-last-date">—</span>
+            <div class="kpi-lbl">Última Retirada</div>
+            <div class="kpi-val mono" id="ykpi-last">$0.00</div>
+            <div class="kpi-sub" id="ykpi-last-sub">—</div>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Qtd. de Registros</span>
-            <span class="kpi-val mono" id="ykpi-count">0</span>
-            <span class="kpi-sub">Coletas registradas</span>
+            <div class="kpi-lbl">Qtd. de Registros</div>
+            <div class="kpi-val mono" id="ykpi-count">0</div>
+            <div class="kpi-sub">Lançamentos salvos</div>
           </div>
         </div>
 
-        <div class="two-col">
+        <div class="split-grid">
           <div class="panel">
-            <div class="panel-title">Registrar Retirada</div>
+            <div class="panel-title" id="w-form-title">Registrar Retirada</div>
             <div class="panel-sub">Veja na hora quanto % de taxa você ganhou sobre o capital da pool.</div>
+            <input type="hidden" id="w-edit-id" />
             <div class="form-field">
               <label class="form-label">Pool</label>
               <select class="select" id="w-pool" onchange="updateWithdrawPreview()"></select>
@@ -515,126 +834,117 @@
               <label class="form-label">Observação (opcional)</label>
               <input class="input" id="w-note" placeholder="Ex: Saque mensal dia 30" />
             </div>
-            <button class="btn btn-green" style="width:100%;" onclick="addWithdrawal()">+ Registrar Ganho</button>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-green" id="w-submit-btn" style="flex:1;" onclick="addWithdrawal()">+ Registrar Ganho</button>
+              <button class="btn" id="w-cancel-btn" style="display:none;" onclick="cancelEditWithdrawal()">Cancelar</button>
+            </div>
           </div>
 
           <div class="panel">
-            <div class="panel-title">Histórico de Retiradas</div>
-            <div class="panel-sub">Cada coleta mostra o valor em dólar e a porcentagem (%) ganha sobre o capital da pool.</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-              <select class="select" id="yield-filter-month"><option value="all">Todos os meses</option></select>
-              <select class="select" id="yield-filter-pool"><option value="all">Todas as pools</option></select>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <div class="panel-title">Histórico de Retiradas</div>
+                <div class="panel-sub" style="margin-bottom:0;">Cada coleta mostra o valor em dólar e a porcentagem (%) ganha sobre o capital da pool.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select class="select" id="yield-filter-month"></select>
+                <select class="select" id="yield-filter-pool"></select>
+              </div>
             </div>
             <div class="list" id="withdrawals-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- ABA 3: FECHAMENTO MENSAL -->
+      <!-- ================= ABA 3: FECHAMENTO MENSAL ================= -->
       <section id="view-closings" class="tab-view">
-        <div class="controls">
-          <div class="pills" id="closing-pills">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-lbl">Patrimônio Total</div>
+            <div class="kpi-val mono" id="ckpi-equity">$0.00</div>
+            <div class="kpi-sub">Valor nas pools + taxas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Capital Alocado</div>
+            <div class="kpi-val mono" id="ckpi-alloc">$0.00</div>
+            <div class="kpi-sub">Soma das pools ativas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">Taxas Acumuladas</div>
+            <div class="kpi-val mono text-green" id="ckpi-fees">$0.00</div>
+            <div class="kpi-sub mono" id="ckpi-fees-pct">+0.00%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-lbl">P&amp;L Geral</div>
+            <div class="kpi-val mono" id="ckpi-pnl">$0.00</div>
+            <div class="kpi-sub mono" id="ckpi-pnl-pct">0.00%</div>
+          </div>
+        </div>
+
+        <div class="dex-grid" id="dex-breakdown"></div>
+
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="panel-title">Evolução Mensal (Lucro vs Prejuízo)</div>
+          <div class="panel-sub">Verde = mês positivo • Vermelho = mês negativo</div>
+          <div class="bar-chart" id="closings-chart"></div>
+        </div>
+
+        <div class="controls-row">
+          <div class="pills" id="closing-filters">
             <button class="pill active" data-cf="all" onclick="setClosingFilter('all')">Todos</button>
-            <button class="pill" data-cf="win" onclick="setClosingFilter('win')">Lucro</button>
+            <button class="pill" data-cf="profit" onclick="setClosingFilter('profit')">Lucro</button>
             <button class="pill" data-cf="loss" onclick="setClosingFilter('loss')">Prejuízo</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select class="select" id="closing-month-select" onchange="closingMonthFilter=this.value; renderClosings();">
-              <option value="all">Todos os meses</option>
-            </select>
+            <select class="select" id="closing-month-select" onchange="renderClosings()"></select>
             <button class="btn btn-primary" onclick="openClosingModal()">+ Registrar Fechamento</button>
           </div>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Patrimônio Total</span>
-            <span class="kpi-val mono" id="ckpi-equity">$0.00</span>
-            <span class="kpi-sub">Pools + taxas</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Capital Alocado</span>
-            <span class="kpi-val mono" id="ckpi-alloc">$0.00</span>
-            <span class="kpi-sub">Total depositado</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Taxas Acumuladas</span>
-            <span class="kpi-val mono text-green" id="ckpi-fees">$0.00</span>
-            <span class="kpi-sub" id="ckpi-fees-pct">0.00%</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">P&amp;L Geral</span>
-            <span class="kpi-val mono" id="ckpi-pnl">$0.00</span>
-            <span class="kpi-sub" id="ckpi-pnl-pct">0.00%</span>
-          </div>
-        </div>
-
-        <div class="panel" style="margin-bottom:16px;">
-          <div class="panel-title">Lucro vs Prejuízo por Mês</div>
-          <div class="panel-sub">Verde = mês positivo • Vermelho = mês negativo</div>
-          <div class="chart-wrap" id="closing-chart"></div>
-        </div>
-
-        <div class="two-col" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
-          <div class="panel" id="dex-uniswap"></div>
-          <div class="panel" id="dex-orca"></div>
-        </div>
-
         <div class="panel">
-          <div class="panel-title">Fechamentos Mensais Salvos</div>
-          <div class="panel-sub">Histórico consolidado com % de retorno de cada mês.</div>
+          <div class="panel-title">Fechamentos Registrados</div>
+          <div class="panel-sub">Resultado líquido em dólar e porcentagem de cada mês.</div>
           <div class="list" id="closings-list"></div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- NAV MOBILE -->
-  <nav class="bottom-nav">
-    <button class="bnav-btn active" data-tab="pools" onclick="switchTab('pools')">Pools</button>
-    <button class="bnav-btn" data-tab="yields" onclick="switchTab('yields')">Ganhos</button>
-    <button class="bnav-btn" data-tab="closings" onclick="switchTab('closings')">Resumo</button>
+  <!-- NAVEGAÇÃO MOBILE -->
+  <nav class="mobile-nav">
+    <button class="active" data-mtab="pools" onclick="switchTab('pools')">Pools</button>
+    <button data-mtab="yields" onclick="switchTab('yields')">Ganhos</button>
+    <button data-mtab="closings" onclick="switchTab('closings')">Fechamento</button>
   </nav>
 
-  <!-- DRAWER LATERAL -->
+  <!-- DRAWER LATERAL: DETALHES DA POOL -->
   <div class="drawer-backdrop" id="drawer-backdrop" onclick="if(event.target===this) closeDrawer()">
-    <div class="drawer">
-      <div class="drawer-head">
-        <div>
-          <h2 id="dr-title" style="font-size:18px;font-weight:800;">Pool</h2>
-          <span class="text-dim" id="dr-sub" style="font-size:12px;"></span>
-        </div>
-        <button class="btn btn-sm" onclick="closeDrawer()">✕</button>
-      </div>
-      <div id="dr-body" style="display:flex;flex-direction:column;gap:12px;"></div>
-    </div>
+    <div class="drawer" id="drawer-content"></div>
   </div>
 
-  <!-- MODAL POOL -->
+  <!-- MODAL: NOVA / EDITAR POOL -->
   <div class="modal-backdrop" id="modal-pool" onclick="if(event.target===this) closeModal('modal-pool')">
     <div class="modal">
       <div class="modal-head">
         <h3 class="modal-title" id="mp-title">Nova Pool</h3>
-        <button class="btn btn-sm" onclick="closeModal('modal-pool')">✕</button>
+        <button class="close-btn" onclick="closeModal('modal-pool')">&times;</button>
       </div>
       <input type="hidden" id="mp-id" />
       <div class="form-grid-2">
         <div class="form-field">
           <label class="form-label">Par</label>
           <select class="select" id="mp-pair">
-            <option value="WBTC/USDC">WBTC/USDC (Uniswap)</option>
-            <option value="cbBTC/USDC">cbBTC/USDC (Uniswap)</option>
-            <option value="WETH/USDC">WETH/USDC (Uniswap)</option>
-            <option value="SOL/USDC">SOL/USDC (Orca)</option>
+            <option value="WBTC/USDC">WBTC/USDC</option>
+            <option value="cbBTC/USDC">cbBTC/USDC</option>
+            <option value="WETH/USDC">WETH/USDC</option>
+            <option value="SOL/USDC">SOL/USDC</option>
           </select>
         </div>
         <div class="form-field">
-          <label class="form-label">Fee Tier</label>
-          <select class="select" id="mp-fee">
-            <option value="0.01%">0.01%</option>
-            <option value="0.04%">0.04%</option>
-            <option value="0.05%">0.05%</option>
-            <option value="0.30%">0.30%</option>
+          <label class="form-label">DEX</label>
+          <select class="select" id="mp-dex">
+            <option value="Uniswap">Uniswap</option>
+            <option value="Orca">Orca</option>
           </select>
         </div>
         <div class="form-field">
@@ -650,68 +960,106 @@
           <input type="number" step="any" class="input mono" id="mp-alloc" />
         </div>
         <div class="form-field">
-          <label class="form-label">% Ativo Inicial</label>
+          <label class="form-label">% Ativo na Entrada</label>
           <input type="number" step="any" class="input mono" id="mp-pct" value="50" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Fee Tier</label>
+          <select class="select" id="mp-fee">
+            <option value="0.01%">0.01%</option>
+            <option value="0.04%">0.04%</option>
+            <option value="0.05%">0.05%</option>
+            <option value="0.30%">0.30%</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Data Abertura</label>
+          <input type="date" class="input" id="mp-date" />
         </div>
       </div>
       <div class="form-field">
-        <label class="form-label">URL da Pool (opcional)</label>
+        <label class="form-label">Link da Pool (opcional)</label>
         <input class="input" id="mp-url" placeholder="https://app.uniswap.org/..." />
       </div>
-      <div class="modal-foot">
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
         <button class="btn" onclick="closeModal('modal-pool')">Cancelar</button>
         <button class="btn btn-primary" onclick="savePool()">Salvar Pool</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL FECHAMENTO -->
+  <!-- MODAL: FECHAMENTO MENSAL -->
   <div class="modal-backdrop" id="modal-closing" onclick="if(event.target===this) closeModal('modal-closing')">
     <div class="modal">
       <div class="modal-head">
         <h3 class="modal-title">Registrar Fechamento Mensal</h3>
-        <button class="btn btn-sm" onclick="closeModal('modal-closing')">✕</button>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="month" class="input" id="mc-month" style="flex:1;" />
-        <button class="btn btn-sm" onclick="prefillClosing()">↻ Puxar dados atuais</button>
+        <button class="close-btn" onclick="closeModal('modal-closing')">&times;</button>
       </div>
       <div class="form-grid-2">
-        <div class="form-field"><label class="form-label">Alocado ($)</label><input type="number" step="any" class="input mono" id="mc-alloc" oninput="recalcClosing()" /></div>
-        <div class="form-field"><label class="form-label">Valor Pools ($)</label><input type="number" step="any" class="input mono" id="mc-val" oninput="recalcClosing()" /></div>
-        <div class="form-field"><label class="form-label">Taxas Mês ($)</label><input type="number" step="any" class="input mono" id="mc-fees" oninput="recalcClosing()" /></div>
-        <div class="form-field"><label class="form-label">IL ($)</label><input type="number" step="any" class="input mono" id="mc-il" /></div>
+        <div class="form-field">
+          <label class="form-label">Mês</label>
+          <input type="month" class="input" id="mc-month" />
+        </div>
+        <div class="form-field" style="justify-content:flex-end;">
+          <button class="btn btn-sm" onclick="prefillClosing()">↻ Puxar dados atuais</button>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Alocado ($)</label>
+          <input type="number" step="any" class="input mono" id="mc-alloc" oninput="recalcClosing()" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Valor nas Pools ($)</label>
+          <input type="number" step="any" class="input mono" id="mc-val" oninput="recalcClosing()" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Taxas do Mês ($)</label>
+          <input type="number" step="any" class="input mono" id="mc-fees" oninput="recalcClosing()" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">IL ($)</label>
+          <input type="number" step="any" class="input mono" id="mc-il" />
+        </div>
       </div>
-      <div class="form-field"><label class="form-label">Resultado Líquido ($)</label><input type="number" step="any" class="input mono" id="mc-net" /></div>
-      <div class="form-field"><label class="form-label">Observação</label><input class="input" id="mc-note" /></div>
-      <div class="modal-foot">
+      <div class="form-field">
+        <label class="form-label">Resultado Líquido ($)</label>
+        <input type="number" step="any" class="input mono" id="mc-net" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">Observação</label>
+        <input class="input" id="mc-note" placeholder="Ex: Mês lateral" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
         <button class="btn" onclick="closeModal('modal-closing')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveClosing()">Salvar Fechamento</button>
+        <button class="btn btn-primary" onclick="saveClosing()">Salvar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL AUTH SUPABASE -->
+  <!-- MODAL: LOGIN SUPABASE -->
   <div class="modal-backdrop" id="modal-auth" onclick="if(event.target===this) closeModal('modal-auth')">
-    <div class="modal">
+    <div class="modal" style="max-width:420px;">
       <div class="modal-head">
-        <h3 class="modal-title">Conta na Nuvem (Supabase)</h3>
-        <button class="btn btn-sm" onclick="closeModal('modal-auth')">✕</button>
+        <h3 class="modal-title">Conta Supabase (Nuvem)</h3>
+        <button class="close-btn" onclick="closeModal('modal-auth')">&times;</button>
       </div>
       <div id="auth-out">
-        <p class="text-muted" style="font-size:12px;margin-bottom:10px;">Entre com seu e-mail e senha para puxar suas pools, retiradas e fechamentos reais.</p>
-        <div class="form-field"><label class="form-label">E-mail</label><input type="email" class="input" id="auth-email" /></div>
-        <div class="form-field"><label class="form-label">Senha</label><input type="password" class="input" id="auth-pass" onkeydown="if(event.key==='Enter') handleSignIn()" /></div>
-        <div class="form-grid-2">
+        <p class="text-muted" style="font-size:12px;margin-bottom:12px;">Entre com seu e-mail e senha para puxar todas as suas pools, retiradas e fechamentos reais.</p>
+        <div class="form-field">
+          <label class="form-label">E-mail</label>
+          <input type="email" class="input" id="auth-email" placeholder="seu@email.com" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Senha</label>
+          <input type="password" class="input" id="auth-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleSignIn()" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button class="btn btn-primary" onclick="handleSignIn()">Entrar</button>
           <button class="btn" onclick="handleSignUp()">Criar Conta</button>
         </div>
       </div>
-      <div id="auth-in" style="display:none;flex-direction:column;gap:10px;">
-        <div class="detail-box">
-          <div class="detail-row"><span class="text-muted">Conectado como</span><strong class="mono" id="auth-user-email"></strong></div>
-        </div>
-        <div class="form-grid-2">
+      <div id="auth-in" style="display:none;">
+        <p class="text-muted" style="font-size:12.5px;margin-bottom:12px;">Conectado como: <strong id="auth-email-show"></strong></p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button class="btn btn-green" onclick="loadFromCloud(true)">↻ Sincronizar</button>
           <button class="btn btn-red" onclick="handleSignOut()">Sair</button>
         </div>
@@ -728,33 +1076,28 @@
     const SUPABASE_KEY = 'sb_publishable_dykMqXld80lO6hM74whk0Q_iovApIgt';
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const STORAGE_KEY = 'poolcontrol_model_c_v2';
-    const PAIR_MAP = {
-      'WBTC/USDC':  { dex: 'Uniswap', asset: 'BTC' },
-      'cbBTC/USDC': { dex: 'Uniswap', asset: 'BTC' },
-      'WETH/USDC':  { dex: 'Uniswap', asset: 'ETH' },
-      'SOL/USDC':   { dex: 'Orca',    asset: 'SOL' },
-    };
+    const LOCAL_KEY = 'poolcontrol_model_c_v2';
+    const PAIR_ASSET = { 'WBTC/USDC': 'BTC', 'cbBTC/USDC': 'BTC', 'WETH/USDC': 'ETH', 'SOL/USDC': 'SOL' };
 
-    let prices = { BTC: 82500, ETH: 2150, SOL: 132 };
+    let prices = { BTC: 85000, ETH: 2500, SOL: 140 };
     let pools = [
-      { id: 'pool-imp-1',  poolNumber: 1,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', minPrice: 73045.70, maxPrice: 144756.00, allocated: 931.18,  pctAsset: 80 },
-      { id: 'pool-imp-2',  poolNumber: 2,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', minPrice: 81376.00, maxPrice: 134701.00, allocated: 911.76,  pctAsset: 80 },
-      { id: 'pool-imp-3',  poolNumber: 3,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', minPrice: 87450.80, maxPrice: 131506.00, allocated: 745.95,  pctAsset: 80 },
-      { id: 'pool-imp-4',  poolNumber: 4,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', minPrice: 45020.10, maxPrice: 82029.50,  allocated: 462.00,  pctAsset: 53 },
-      { id: 'pool-imp-6',  poolNumber: 5,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', minPrice: 46904.20, maxPrice: 100090.00, allocated: 976.00,  pctAsset: 67 },
-      { id: 'pool-imp-7',  poolNumber: 6,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', minPrice: 50054.10, maxPrice: 79446.30,  allocated: 500.00,  pctAsset: 63 },
-      { id: 'pool-imp-8',  poolNumber: 7,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', minPrice: 32301.90, maxPrice: 70041.50,  allocated: 264.00,  pctAsset: 40 },
-      { id: 'pool-imp-9',  poolNumber: 8,  pair: 'WETH/USDC', dex: 'Uniswap', feeTier: '0.05%', minPrice: 2000.24,  maxPrice: 3579.55,   allocated: 1062.82, pctAsset: 30 },
-      { id: 'pool-imp-17', poolNumber: 9,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', minPrice: 70041.50, maxPrice: 100391.00, allocated: 2571.00, pctAsset: 51 },
-      { id: 'pool-imp-19', poolNumber: 10, pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', minPrice: 68243.90, maxPrice: 79605.30,  allocated: 100.00,  pctAsset: 50 },
-      { id: 'pool-imp-10', poolNumber: 11, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 50.014,   maxPrice: 99.99,     allocated: 458.00,  pctAsset: 50 },
-      { id: 'pool-imp-11', poolNumber: 12, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 99.99,    maxPrice: 180.02,    allocated: 925.00,  pctAsset: 45 },
-      { id: 'pool-imp-12', poolNumber: 13, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 140.03,   maxPrice: 180.02,    allocated: 735.25,  pctAsset: 57 },
-      { id: 'pool-imp-13', poolNumber: 14, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 80.02,    maxPrice: 124.99,    allocated: 400.00,  pctAsset: 29.2 },
-      { id: 'pool-imp-14', poolNumber: 15, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 90.006,   maxPrice: 150.97,    allocated: 504.00,  pctAsset: 29.2 },
-      { id: 'pool-imp-15', poolNumber: 16, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 70.014,   maxPrice: 150.18,    allocated: 548.00,  pctAsset: 42 },
-      { id: 'pool-imp-18', poolNumber: 17, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', minPrice: 80.02,    maxPrice: 99.99,     allocated: 96.59,   pctAsset: 50 },
+      { id: 'pool-imp-1',  poolNumber: 1,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2025-11-21', minPrice: 73045.70, maxPrice: 144756.00, allocated: 931.18,  pctAsset: 80,   pctUsdc: 20,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-2',  poolNumber: 2,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2025-11-17', minPrice: 81376.00, maxPrice: 134701.00, allocated: 911.76,  pctAsset: 80,   pctUsdc: 20,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-3',  poolNumber: 3,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2025-11-14', minPrice: 87450.80, maxPrice: 131506.00, allocated: 745.95,  pctAsset: 80,   pctUsdc: 20,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-4',  poolNumber: 4,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-11-28', minPrice: 45020.10, maxPrice: 82029.50,  allocated: 462.00,  pctAsset: 53,   pctUsdc: 47,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-6',  poolNumber: 5,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-12-02', minPrice: 46904.20, maxPrice: 100090.00, allocated: 976.00,  pctAsset: 67,   pctUsdc: 33,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-7',  poolNumber: 6,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2026-11-19', minPrice: 50054.10, maxPrice: 79446.30,  allocated: 500.00,  pctAsset: 63,   pctUsdc: 37,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-8',  poolNumber: 7,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2026-12-04', minPrice: 32301.90, maxPrice: 70041.50,  allocated: 264.00,  pctAsset: 40,   pctUsdc: 60,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-9',  poolNumber: 8,  pair: 'WETH/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-05-05', minPrice: 2000.24,  maxPrice: 3579.55,   allocated: 1062.82, pctAsset: 30,   pctUsdc: 70,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-17', poolNumber: 9,  pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.30%', openDate: '2026-09-29', minPrice: 70041.50, maxPrice: 100391.00, allocated: 2571.00, pctAsset: 51,   pctUsdc: 49,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-19', poolNumber: 10, pair: 'WBTC/USDC', dex: 'Uniswap', feeTier: '0.05%', openDate: '2026-11-05', minPrice: 68243.90, maxPrice: 79605.30,  allocated: 100.00,  pctAsset: 50,   pctUsdc: 50,   url: 'https://app.uniswap.org/positions' },
+      { id: 'pool-imp-10', poolNumber: 11, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-11-28', minPrice: 50.014,   maxPrice: 99.99,     allocated: 458.00,  pctAsset: 50,   pctUsdc: 50,   url: 'https://www.orca.so/pools' },
+      { id: 'pool-imp-11', poolNumber: 12, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2025-11-28', minPrice: 99.99,    maxPrice: 180.02,    allocated: 925.00,  pctAsset: 45,   pctUsdc: 55,   url: 'https://www.orca.so/pools' },
+      { id: 'pool-imp-12', poolNumber: 13, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2025-11-12', minPrice: 140.03,   maxPrice: 180.02,    allocated: 735.25,  pctAsset: 57,   pctUsdc: 43,   url: 'https://www.orca.so/pools' },
+      { id: 'pool-imp-13', poolNumber: 14, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-01-14', minPrice: 80.02,    maxPrice: 124.99,    allocated: 400.00,  pctAsset: 29.2, pctUsdc: 70.8, url: 'https://www.orca.so/pools' },
+      { id: 'pool-imp-14', poolNumber: 15, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-01-02', minPrice: 90.006,   maxPrice: 150.97,    allocated: 504.00,  pctAsset: 29.2, pctUsdc: 70.8, url: 'https://www.orca.so/pools' },
+      { id: 'pool-imp-15', poolNumber: 16, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-10-10', minPrice: 70.014,   maxPrice: 150.18,    allocated: 548.00,  pctAsset: 42,   pctUsdc: 58,   url: 'https://www.orca.so/pools' },
+      { id: 'pool-imp-18', poolNumber: 17, pair: 'SOL/USDC',  dex: 'Orca',    feeTier: '0.04%', openDate: '2026-12-19', minPrice: 80.02,    maxPrice: 99.99,     allocated: 96.59,   pctAsset: 50,   pctUsdc: 50,   url: 'https://www.orca.so/pools' },
     ];
     let withdrawals = [];
     let closings = [];
@@ -762,119 +1105,109 @@
     let hideValues = false;
     let currentTheme = 'dark';
     let poolFilter = 'all';
-    let poolSort = 'number-asc';
+    let poolSort = 'num-asc';
     let closingFilter = 'all';
-    let closingMonthFilter = 'all';
     let yieldMonthFilter = 'all';
     let yieldPoolFilter = 'all';
     let activeDrawerId = null;
     let currentUser = null;
+    let wsSocket = null;
+    let wsRenderTimer = null;
 
     /* UTILS */
-    function fmtUSD(v) {
-      if (hideValues) return '••••';
-      const n = Number(v) || 0;
-      return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function fmtSigned(v) {
-      if (hideValues) return '••••';
-      const n = Number(v) || 0;
-      return (n > 0 ? '+' : n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function fmtPct(v) {
-      const n = Number(v) || 0;
-      return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
-    }
-    function fmtPrice(v) {
-      const n = Number(v) || 0;
-      return '$' + n.toLocaleString('en-US', { maximumFractionDigits: n >= 10 ? 0 : 2 });
-    }
-    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+    const fmtUSD = (v) => hideValues ? '••••' : ((Number(v) < 0 ? '-$' : '$') + Math.abs(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const fmtSigned = (v) => hideValues ? '••••' : ((Number(v) > 0 ? '+$' : Number(v) < 0 ? '-$' : '$') + Math.abs(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const fmtPrice = (v) => '$' + (Number(v) || 0).toLocaleString('en-US', { maximumFractionDigits: Number(v) >= 100 ? 0 : 2 });
+    const fmtPct = (v) => `${Number(v) > 0 ? '+' : ''}${(Number(v) || 0).toFixed(2)}%`;
+
     function toast(msg, type = 'info') {
+      const box = document.getElementById('toasts');
       const el = document.createElement('div');
-      el.className = `toast ${type === 'ok' ? 'ok' : type === 'err' ? 'err' : ''}`;
+      el.className = `toast ${type}`;
       el.textContent = msg;
-      document.getElementById('toasts').appendChild(el);
+      box.appendChild(el);
       setTimeout(() => el.remove(), 3200);
     }
 
+    /* ENCONTRAR POOL CORRETA MESMO COM IDS ANTIGOS DO SUPABASE */
     function findPoolForWithdrawal(w) {
       if (!w) return null;
-      const wid = String(w.poolId || '');
-      let p = pools.find((x) => String(x.id) === wid);
-      if (p) return p;
-      const m = wid.match(/(\d+)$/);
+      const pid = String(w.poolId || '');
+      let found = pools.find((p) => String(p.id) === pid);
+      if (found) return found;
+      const m = pid.match(/(\d+)$/);
       if (m) {
-        p = pools.find((x) => String(x.poolNumber) === m[1]);
-        if (p) return p;
+        const num = Number(m[1]);
+        found = pools.find((p) => Number(p.poolNumber) === num);
+        if (found) return found;
       }
       if (w.poolSnapshot) {
-        const sm = String(w.poolSnapshot).match(/#(\d+)/);
-        if (sm) return pools.find((x) => String(x.poolNumber) === sm[1]) || null;
+        const ms = String(w.poolSnapshot).match(/#(\d+)/);
+        if (ms) found = pools.find((p) => Number(p.poolNumber) === Number(ms[1]));
       }
-      return null;
+      return found || null;
     }
 
     function getPoolFees(pool) {
-      return withdrawals.reduce((s, w) => {
-        const fp = findPoolForWithdrawal(w);
-        if ((fp && String(fp.id) === String(pool.id)) || String(w.poolId) === String(pool.id)) {
-          return s + (Number(w.amount) || 0);
-        }
-        return s;
-      }, 0);
+      return withdrawals
+        .filter((w) => {
+          const fp = findPoolForWithdrawal(w);
+          return fp ? String(fp.id) === String(pool.id) : String(w.poolId) === String(pool.id);
+        })
+        .reduce((s, w) => s + (Number(w.amount) || 0), 0);
     }
 
-    /* CLMM V3 MATH */
+    /* MATEMÁTICA CLMM V3 */
     function v3AssetWeight(P, Pa, Pb) {
       if (P <= Pa) return 1;
       if (P >= Pb) return 0;
       const sp = Math.sqrt(P), sa = Math.sqrt(Pa), sb = Math.sqrt(Pb);
       const vx = ((1 / sp) - (1 / sb)) * P;
-      const vy = sp - sa;
-      return vx / (vx + vy);
+      return vx / (vx + (sp - sa));
     }
-    function inferP0(w, Pa, Pb) {
-      if (w >= 0.999) return Pa;
-      if (w <= 0.001) return Pb;
+    function inferP0(wTarget, Pa, Pb) {
+      if (wTarget >= 0.9999) return Pa;
+      if (wTarget <= 0.0001) return Pb;
       let lo = Pa, hi = Pb;
-      for (let i = 0; i < 48; i++) {
+      for (let i = 0; i < 60; i++) {
         const mid = (lo + hi) / 2;
-        if (v3AssetWeight(mid, Pa, Pb) > w) lo = mid; else hi = mid;
+        if (v3AssetWeight(mid, Pa, Pb) > wTarget) lo = mid; else hi = mid;
       }
       return (lo + hi) / 2;
     }
+
     function getPoolMetrics(p) {
-      const cfg = PAIR_MAP[p.pair] || PAIR_MAP['WBTC/USDC'];
-      const livePrice = Number(prices[cfg.asset]) || 0;
+      const asset = PAIR_ASSET[p.pair] || 'BTC';
+      const livePrice = Number(prices[asset]) || 0;
       const Pa = Number(p.minPrice) || 1;
       const Pb = Math.max(Pa * 1.0001, Number(p.maxPrice) || Pa * 1.1);
       const V0 = Number(p.allocated) || 0;
-      const pctA = Math.min(100, Math.max(0, Number(p.pctAsset ?? 50)));
+      const pctAsset = Math.min(100, Math.max(0, Number(p.pctAsset ?? 50)));
       const sa = Math.sqrt(Pa), sb = Math.sqrt(Pb);
 
       let P0 = Pa, x0 = 0, y0 = 0, L = 0;
-      if (pctA <= 0.01) {
+      if (pctAsset <= 0.01) {
         P0 = Pb; y0 = V0; L = V0 / (sb - sa);
-      } else if (pctA >= 99.99) {
-        P0 = Pa; x0 = V0 / P0; L = x0 / ((1 / sa) - (1 / sb));
+      } else if (pctAsset >= 99.99) {
+        P0 = Number(p.unilateralP0) > 0 ? Number(p.unilateralP0) : Pa;
+        x0 = V0 / P0; L = x0 / ((1 / sa) - (1 / sb));
       } else {
-        P0 = inferP0(pctA / 100, Pa, Pb);
+        P0 = inferP0(pctAsset / 100, Pa, Pb);
         const sp0 = Math.sqrt(P0);
         const ux = (1 / sp0) - (1 / sb), uy = sp0 - sa;
-        L = V0 / (ux * P0 + uy);
-        x0 = L * ux; y0 = L * uy;
+        L = V0 / (ux * P0 + uy); x0 = L * ux; y0 = L * uy;
       }
 
-      let xC = 0, yC = 0;
-      if (livePrice <= Pa) xC = L * ((1 / sa) - (1 / sb));
-      else if (livePrice >= Pb) yC = L * (sb - sa);
+      let xCur = 0, yCur = 0;
+      if (livePrice <= Pa) xCur = L * ((1 / sa) - (1 / sb));
+      else if (livePrice >= Pb) yCur = L * (sb - sa);
       else {
         const sp = Math.sqrt(livePrice);
-        xC = L * ((1 / sp) - (1 / sb)); yC = L * (sp - sa);
+        xCur = L * ((1 / sp) - (1 / sb)); yCur = L * (sp - sa);
       }
 
-      const currentValue = xC * livePrice + yC;
+      const currentValue = xCur * livePrice + yCur;
       const hodlValue = x0 * livePrice + y0;
       const ilUsd = currentValue - hodlValue;
       const ilPct = hodlValue > 0 ? (ilUsd / hodlValue) * 100 : 0;
@@ -888,20 +1221,14 @@
       const inRange = livePrice >= Pa && livePrice <= Pb;
 
       let rangeHint = '';
-      let edgeScore = 9999;
       if (inRange && livePrice > 0) {
         const dMin = ((livePrice - Pa) / livePrice) * 100;
         const dMax = ((Pb - livePrice) / livePrice) * 100;
-        edgeScore = Math.min(dMin, dMax);
-        rangeHint = dMin < dMax ? `-${dMin.toFixed(1)}% até o mín` : `+${dMax.toFixed(1)}% até o máx`;
+        rangeHint = dMin < dMax ? `-${dMin.toFixed(1)}% até mín` : `+${dMax.toFixed(1)}% até máx`;
       } else if (livePrice < Pa && livePrice > 0) {
-        const diff = ((Pa - livePrice) / livePrice) * 100;
-        edgeScore = -1000 - diff;
-        rangeHint = `Abaixo (-${diff.toFixed(1)}%)`;
+        rangeHint = `Abaixo (-${(((Pa - livePrice) / livePrice) * 100).toFixed(1)}%)`;
       } else if (livePrice > Pb && Pb > 0) {
-        const diff = ((livePrice - Pb) / Pb) * 100;
-        edgeScore = -1000 - diff;
-        rangeHint = `Acima (+${diff.toFixed(1)}%)`;
+        rangeHint = `Acima (+${(((livePrice - Pb) / Pb) * 100).toFixed(1)}%)`;
       }
 
       let pct = 50;
@@ -911,66 +1238,57 @@
         else pct = 12 + ((livePrice - Pa) / (Pb - Pa)) * 76;
       }
 
-      return { livePrice, inRange, currentValue, hodlValue, ilUsd, ilPct, fees, feesPct, feesVsIl, pnlNoFees, pnlNoFeesPct, pnl, pnlPct, pct, P0, rangeHint, edgeScore };
+      return { livePrice, inRange, currentValue, hodlValue, ilUsd, ilPct, fees, feesPct, feesVsIl, pnlNoFees, pnlNoFeesPct, pnl, pnlPct, pct, asset, P0, rangeHint };
     }
 
     /* PERSISTÊNCIA LOCAL + SUPABASE */
-    function saveState() {
-      const payload = { pools, withdrawals, closings, nextPoolNumber, hideValues, currentTheme, poolSort, updatedAt: Date.now() };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
-      if (currentUser) {
-        supabase.from('poolcontrol_state').upsert({ user_id: currentUser.id, data: payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-      }
-    }
     function loadLocal() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(LOCAL_KEY);
         if (!raw) return;
         const d = JSON.parse(raw);
         if (Array.isArray(d.pools) && d.pools.length) pools = d.pools;
         if (Array.isArray(d.withdrawals)) withdrawals = d.withdrawals;
         if (Array.isArray(d.closings)) closings = d.closings;
         if (d.nextPoolNumber) nextPoolNumber = d.nextPoolNumber;
-        hideValues = Boolean(d.hideValues);
-        currentTheme = d.currentTheme || 'dark';
-        poolSort = d.poolSort || 'number-asc';
+        if (typeof d.hideValues === 'boolean') hideValues = d.hideValues;
+        if (d.currentTheme) currentTheme = d.currentTheme;
+        if (d.poolSort) poolSort = d.poolSort;
       } catch (_) {}
     }
 
-    function updateCloudUI() {
-      const dot = document.getElementById('cloud-dot');
-      const lbl = document.getElementById('cloud-label');
-      const sub = document.getElementById('cloud-sub');
-      const boxOut = document.getElementById('auth-out');
-      const boxIn = document.getElementById('auth-in');
-      if (currentUser) {
-        dot.className = 'dot live';
-        lbl.textContent = 'Supabase Ativo';
-        sub.textContent = currentUser.email || 'Sincronizado';
-        boxOut.style.display = 'none';
-        boxIn.style.display = 'flex';
-        document.getElementById('auth-user-email').textContent = currentUser.email || currentUser.id;
-      } else {
-        dot.className = 'dot warn';
-        lbl.textContent = 'Entrar p/ Nuvem';
-        sub.textContent = 'Clique para conectar Supabase';
-        boxOut.style.display = 'block';
-        boxIn.style.display = 'none';
-      }
+    async function saveState() {
+      const payload = { pools, withdrawals, closings, nextPoolNumber, hideValues, currentTheme, poolSort, updatedAt: Date.now() };
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(payload)); } catch (_) {}
+      if (!currentUser) return;
+      try {
+        await supabase.from('poolcontrol_state').upsert({ user_id: currentUser.id, data: payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      } catch (_) {}
     }
 
     async function loadFromCloud(notify = false) {
       if (!currentUser) return;
-      const { data: row, error } = await supabase.from('poolcontrol_state').select('data').eq('user_id', currentUser.id).maybeSingle();
-      if (error) { if (notify) toast('Erro ao ler Supabase', 'err'); return; }
-      if (row && row.data && Array.isArray(row.data.pools)) {
-        pools = row.data.pools;
-        withdrawals = Array.isArray(row.data.withdrawals) ? row.data.withdrawals : [];
-        closings = Array.isArray(row.data.closings) ? row.data.closings : [];
-        nextPoolNumber = Number(row.data.nextPoolNumber) || pools.length + 1;
+      const { data, error } = await supabase.from('poolcontrol_state').select('data').eq('user_id', currentUser.id).maybeSingle();
+      if (error) { if (notify) toast('Erro ao ler Supabase.', 'err'); return; }
+      if (data?.data?.pools?.length) {
+        pools = data.data.pools;
+        withdrawals = Array.isArray(data.data.withdrawals) ? data.data.withdrawals : [];
+        closings = Array.isArray(data.data.closings) ? data.data.closings : [];
+        nextPoolNumber = Number(data.data.nextPoolNumber) || (pools.reduce((m, p) => Math.max(m, p.poolNumber || 0), 0) + 1);
         renderAll();
-        if (notify) toast('Sincronizado com o Supabase!', 'ok');
+        if (notify) toast('Dados sincronizados!', 'ok');
+      } else {
+        await saveState();
+        if (notify) toast('Pools enviadas para a nuvem!', 'ok');
       }
+    }
+
+    function updateCloudUI() {
+      document.getElementById('cloud-dot').className = currentUser ? 'dot live' : 'dot';
+      document.getElementById('cloud-label').textContent = currentUser ? 'Supabase Ativo' : 'Entrar p/ Nuvem';
+      document.getElementById('auth-out').style.display = currentUser ? 'none' : 'block';
+      document.getElementById('auth-in').style.display = currentUser ? 'block' : 'none';
+      if (currentUser) document.getElementById('auth-email-show').textContent = currentUser.email || '';
     }
 
     async function handleSignIn() {
@@ -983,26 +1301,60 @@
       await loadFromCloud(true);
       closeModal('modal-auth');
     }
+
     async function handleSignUp() {
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-pass').value;
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) { toast(error.message, 'err'); return; }
-      if (!data.session) { toast('Confirme seu e-mail no Supabase para entrar.', 'info'); return; }
-      currentUser = data.user;
-      updateCloudUI();
-      saveState();
-      closeModal('modal-auth');
-      toast('Conta criada!', 'ok');
+      if (data.session && data.user) {
+        currentUser = data.user;
+        updateCloudUI();
+        await loadFromCloud(true);
+        closeModal('modal-auth');
+      } else {
+        toast('Conta criada! Verifique seu e-mail ou desative Confirm email no Supabase.', 'ok');
+      }
     }
+
     async function handleSignOut() {
       await supabase.auth.signOut();
       currentUser = null;
       updateCloudUI();
-      toast('Você saiu da conta.', 'info');
+      toast('Você saiu da conta.');
     }
 
-    /* COTAÇÕES */
+    /* COTAÇÕES (REST + WEBSOCKET TEMPO REAL) */
+    function connectPriceStream() {
+      try {
+        if (wsSocket) { wsSocket.close(); wsSocket = null; }
+        wsSocket = new WebSocket('wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/solusdt@miniTicker');
+        wsSocket.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            const d = msg?.data;
+            if (!d || !d.s || !d.c) return;
+            const sym = d.s.replace('USDT', '');
+            const p = parseFloat(d.c);
+            if (!isNaN(p) && p > 0) prices[sym] = p;
+            if (!wsRenderTimer) {
+              wsRenderTimer = setTimeout(() => {
+                wsRenderTimer = null;
+                renderTicker();
+                if (!document.querySelector('.modal-backdrop.open') && !document.querySelector('.drawer-backdrop.open')) {
+                  renderPools();
+                }
+              }, 2500);
+            }
+          } catch (_) {}
+        };
+        wsSocket.onclose = () => {
+          wsSocket = null;
+          setTimeout(connectPriceStream, 15000);
+        };
+      } catch (_) {}
+    }
+
     async function fetchPrices(notify = false) {
       try {
         const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22SOLUSDT%22%5D');
@@ -1015,16 +1367,19 @@
       renderAll();
     }
 
-    /* RENDERS */
+    /* RENDERIZAÇÃO */
     function renderTicker() {
-      document.getElementById('ticker-row').innerHTML = ['BTC', 'ETH', 'SOL'].map((s) =>
-        `<div class="ticker-chip"><strong class="text-dim">${s}</strong><span class="mono" style="font-weight:700;">${fmtPrice(prices[s])}</span></div>`
-      ).join('');
+      document.getElementById('sidebar-ticker').innerHTML = ['BTC', 'ETH', 'SOL'].map((sym) => `
+        <div class="ticker-row">
+          <span class="ticker-sym">${sym}</span>
+          <strong class="mono">${fmtPrice(prices[sym])}</strong>
+        </div>
+      `).join('');
     }
 
     function renderPools() {
       let totAlloc = 0, totCur = 0, totFees = 0, inCount = 0;
-      const enriched = pools.map((p) => {
+      const items = pools.map((p) => {
         const m = getPoolMetrics(p);
         totAlloc += Number(p.allocated) || 0;
         totCur += m.currentValue;
@@ -1032,64 +1387,80 @@
         if (m.inRange) inCount++;
         return { p, m };
       });
+
       const totPnl = (totCur + totFees) - totAlloc;
       const totPct = totAlloc > 0 ? (totPnl / totAlloc) * 100 : 0;
       const pnlNoFees = totCur - totAlloc;
 
-      document.getElementById('badge-pools').textContent = pools.length;
+      document.getElementById('nav-count-pools').textContent = pools.length;
       document.getElementById('kpi-alloc').textContent = fmtUSD(totAlloc);
-      document.getElementById('kpi-current').textContent = fmtUSD(totCur);
+      document.getElementById('kpi-cur').textContent = fmtUSD(totCur);
       const kp = document.getElementById('kpi-pnl');
       kp.textContent = fmtSigned(totPnl);
       kp.className = 'kpi-val mono ' + (totPnl >= 0 ? 'text-green' : 'text-red');
       document.getElementById('kpi-pnl-pct').textContent = fmtPct(totPct);
-      const bd = document.getElementById('kpi-pnl-breakdown');
-      if (bd) {
-        bd.innerHTML = `Pools: <span class="${pnlNoFees >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(pnlNoFees)}</span> • Taxas: <span class="text-green">${fmtSigned(totFees)}</span>`;
-      }
+      document.getElementById('kpi-pnl-breakdown').innerHTML = `
+        <span class="mono ${pnlNoFees >= 0 ? 'text-green' : 'text-red'}">Pools: ${fmtSigned(pnlNoFees)}</span>
+        <span class="mono text-green">Taxas: ${fmtSigned(totFees)}</span>
+      `;
       document.getElementById('kpi-fees').textContent = fmtUSD(totFees);
       document.getElementById('kpi-range').textContent = `${inCount} / ${pools.length} em range`;
 
-      const q = (document.getElementById('pool-search').value || '').toLowerCase();
-      let list = enriched.filter(({ p, m }) => {
-        if (poolFilter === 'in' && !m.inRange) return false;
-        if (poolFilter === 'out' && m.inRange) return false;
-        if ((poolFilter === 'Uniswap' || poolFilter === 'Orca') && p.dex !== poolFilter) return false;
-        if (q && !`${p.poolNumber} ${p.pair} ${p.dex}`.toLowerCase().includes(q)) return false;
-        return true;
+      const filtered = items.filter(({ p, m }) => {
+        if (poolFilter === 'all') return true;
+        if (poolFilter === 'in') return m.inRange;
+        if (poolFilter === 'out') return !m.inRange;
+        return p.dex === poolFilter;
       });
 
-      list.sort((a, b) => {
-        if (poolSort === 'range-edge') return a.m.edgeScore - b.m.edgeScore;
+      filtered.sort((a, b) => {
+        if (poolSort === 'alloc-desc') return (b.p.allocated || 0) - (a.p.allocated || 0);
         if (poolSort === 'pnl-desc') return b.m.pnl - a.m.pnl;
-        if (poolSort === 'allocated-desc') return (b.p.allocated || 0) - (a.p.allocated || 0);
+        if (poolSort === 'range-edge') {
+          const da = a.m.inRange ? Math.abs(a.m.pct - 50) : 999;
+          const db = b.m.inRange ? Math.abs(b.m.pct - 50) : 999;
+          return db - da;
+        }
         return (a.p.poolNumber || 0) - (b.p.poolNumber || 0);
       });
 
-      document.getElementById('pools-grid').innerHTML = list.map(({ p, m }) => `
+      document.getElementById('pools-grid').innerHTML = filtered.map(({ p, m }) => `
         <article class="pool-card ${m.inRange ? '' : 'out'}" onclick="openDrawer('${p.id}')">
-          <div class="pool-top">
+          <div class="pool-head">
             <div>
-              <div class="pool-title"><span class="pool-num mono">#${p.poolNumber}</span>${p.pair}</div>
+              <div class="pool-title">
+                <span class="pool-num mono">#${p.poolNumber}</span>
+                <span class="pool-pair">${p.dex === 'Orca' ? '◎' : '🦄'} ${p.pair}</span>
+              </div>
               <div class="pool-dex">${p.dex} • ${p.feeTier || '0.05%'}</div>
             </div>
-            <span class="status-badge ${m.inRange ? 'in' : 'out'}">${m.inRange ? 'Em Range' : 'Fora do Range'}</span>
+            <span class="status-badge ${m.inRange ? '' : 'out'}">${m.inRange ? 'Em Range' : 'Fora do Range'}</span>
           </div>
-          <div class="range-wrap">
-            <div class="range-labels mono">
-              <span>${fmtPrice(p.minPrice)}</span>
-              <span style="color:var(--text);font-weight:700;">${fmtPrice(m.livePrice)}</span>
-              <span>${fmtPrice(p.maxPrice)}</span>
-            </div>
-            <div class="range-track">
-              <div class="range-zone"></div>
-              <div class="range-dot ${m.inRange ? 'in' : 'out'}" style="left:${m.pct}%;"></div>
-            </div>
+          <div class="range-labels mono">
+            <span>${fmtPrice(p.minPrice)}</span>
+            <strong style="color:var(--text);">${fmtPrice(m.livePrice)}</strong>
+            <span>${fmtPrice(p.maxPrice)}</span>
+          </div>
+          <div class="range-track" style="margin-bottom:6px;">
+            <div class="range-zone"></div>
+            <div class="range-pin" style="left:${m.pct.toFixed(1)}%;"></div>
+          </div>
+          <div class="mono ${m.inRange ? 'text-green' : 'text-red'}" style="font-size:11px;text-align:center;margin-bottom:12px;">
+            ${m.rangeHint}
           </div>
           <div class="pool-metrics">
-            <div><div class="m-lbl">Valor Atual</div><div class="m-val mono">${fmtUSD(m.currentValue)}</div></div>
-            <div><div class="m-lbl">P&amp;L Líquido</div><div class="m-val mono ${m.pnl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.pnl)}</div></div>
-            <div style="text-align:right;"><div class="m-lbl">Taxas</div><div class="m-val mono text-green">${fmtUSD(m.fees)}</div></div>
+            <div>
+              <div class="pm-lbl">Valor Atual</div>
+              <div class="pm-val mono">${fmtUSD(m.currentValue)}</div>
+            </div>
+            <div>
+              <div class="pm-lbl">P&amp;L Líquido</div>
+              <div class="pm-val mono ${m.pnl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.pnl)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="pm-lbl">Taxas</div>
+              <div class="pm-val mono text-green">${fmtUSD(m.fees)}</div>
+            </div>
           </div>
         </article>
       `).join('');
@@ -1104,36 +1475,27 @@
     }
 
     function renderWithdrawals() {
-      const totAlloc = pools.reduce((s, p) => s + (Number(p.allocated) || 0), 0);
-      const totSacado = withdrawals.reduce((s, w) => s + (Number(w.amount) || 0), 0);
       const sorted = withdrawals.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-      document.getElementById('badge-withdrawals').textContent = withdrawals.length;
-      document.getElementById('ykpi-total').textContent = fmtUSD(totSacado);
-      document.getElementById('ykpi-pct').textContent = fmtPct(totAlloc > 0 ? (totSacado / totAlloc) * 100 : 0);
-      document.getElementById('ykpi-last').textContent = sorted.length ? fmtUSD(sorted[0].amount) : '$0.00';
-      document.getElementById('ykpi-last-date').textContent = sorted.length ? sorted[0].date : '—';
-      document.getElementById('ykpi-count').textContent = withdrawals.length;
+      document.getElementById('nav-count-yields').textContent = withdrawals.length;
 
       const wPoolSel = document.getElementById('w-pool');
       const curWPool = wPoolSel.value;
-      wPoolSel.innerHTML = pools.slice().sort((a, b) => (a.poolNumber || 0) - (b.poolNumber || 0)).map((p) =>
-        `<option value="${p.id}">#${p.poolNumber} ${p.pair} (${p.dex})</option>`
-      ).join('');
-      if (curWPool && pools.some((x) => String(x.id) === String(curWPool))) wPoolSel.value = curWPool;
+      wPoolSel.innerHTML = pools.slice().sort((a, b) => (a.poolNumber || 0) - (b.poolNumber || 0))
+        .map((p) => `<option value="${p.id}">#${p.poolNumber} ${p.pair} (${p.dex})</option>`).join('');
+      if (curWPool) wPoolSel.value = curWPool;
       if (!document.getElementById('w-date').value) document.getElementById('w-date').value = todayISO();
       updateWithdrawPreview();
 
       const mSel = document.getElementById('yield-filter-month');
       const months = [...new Set(withdrawals.map((w) => w.refMonth || (w.date ? w.date.slice(0, 7) : '')).filter(Boolean))].sort().reverse();
       if (yieldMonthFilter !== 'all' && !months.includes(yieldMonthFilter)) yieldMonthFilter = 'all';
-      mSel.innerHTML = `<option value="all">Todos os meses</option>` + months.map((m) => `<option value="${m}" ${m === yieldMonthFilter ? 'selected' : ''}>${m}</option>`).join('');
+      mSel.innerHTML = `<option value="all">Todos os meses</option>` + months.map((m) => `<option value="${m}" ${yieldMonthFilter === m ? 'selected' : ''}>${m}</option>`).join('');
       mSel.onchange = (e) => { yieldMonthFilter = e.target.value; renderWithdrawals(); };
 
       const pSel = document.getElementById('yield-filter-pool');
-      pSel.innerHTML = `<option value="all">Todas as pools</option>` + pools.slice().sort((a, b) => (a.poolNumber || 0) - (b.poolNumber || 0)).map((p) =>
-        `<option value="${p.id}" ${String(p.id) === String(yieldPoolFilter) ? 'selected' : ''}>#${p.poolNumber} ${p.pair} (${p.dex})</option>`
-      ).join('');
+      pSel.innerHTML = `<option value="all">Todas as pools</option>` + pools.slice().sort((a, b) => (a.poolNumber || 0) - (b.poolNumber || 0))
+        .map((p) => `<option value="${p.id}" ${String(yieldPoolFilter) === String(p.id) ? 'selected' : ''}>#${p.poolNumber} ${p.pair} (${p.dex})</option>`).join('');
       pSel.onchange = (e) => { yieldPoolFilter = e.target.value; renderWithdrawals(); };
 
       const filtered = sorted.filter((w) => {
@@ -1148,19 +1510,34 @@
         return true;
       });
 
+      // Atualiza os KPIs de Ganhos / Retiradas conforme o filtro ativo
+      const filteredFees = filtered.reduce((s, w) => s + (Number(w.amount) || 0), 0);
+      const selectedPool = yieldPoolFilter !== 'all' ? pools.find((p) => String(p.id) === String(yieldPoolFilter)) : null;
+      const baseAlloc = selectedPool
+        ? (Number(selectedPool.allocated) || 0)
+        : pools.reduce((s, p) => s + (Number(p.allocated) || 0), 0);
+      const overallPct = baseAlloc > 0 ? (filteredFees / baseAlloc) * 100 : 0;
+
+      document.getElementById('ykpi-total').textContent = fmtUSD(filteredFees);
+      document.getElementById('ykpi-overall-pct').textContent = `+${overallPct.toFixed(2)}%`;
+      document.getElementById('ykpi-count').textContent = filtered.length;
+      document.getElementById('ykpi-last').textContent = filtered.length ? fmtUSD(filtered[0].amount) : '$0.00';
+      document.getElementById('ykpi-last-sub').textContent = filtered.length ? (filtered[0].date || '—') : '—';
+
       document.getElementById('withdrawals-list').innerHTML = filtered.length ? filtered.map((w) => {
-        const p = findPoolForWithdrawal(w);
-        const title = p ? `#${p.poolNumber} ${p.pair} • ${p.dex}` : (w.poolSnapshot || `Pool ${w.poolId}`);
-        const pct = p && p.allocated > 0 ? ((Number(w.amount) || 0) / p.allocated) * 100 : 0;
+        const fp = findPoolForWithdrawal(w);
+        const label = fp ? `#${fp.poolNumber} ${fp.pair} (${fp.dex})` : (w.poolSnapshot || `Pool ${w.poolId}`);
+        const pct = fp && Number(fp.allocated) > 0 ? ((Number(w.amount) || 0) / Number(fp.allocated)) * 100 : 0;
         return `
-          <div class="list-item">
+          <div class="list-row">
             <div>
-              <strong>${title}</strong>
-              <div class="text-dim" style="font-size:11.5px;">${w.date || ''} • ${w.note || 'Retirada'}</div>
+              <strong>${label}</strong>
+              <div class="text-dim" style="font-size:11.5px;">${w.date || '—'} • ${w.note || 'Sem observação'}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="fee-pct-badge mono">+${pct.toFixed(2)}%</span>
               <strong class="mono text-green">${fmtSigned(w.amount)}</strong>
+              <button class="btn btn-sm" onclick="editWithdrawal('${w.id}')">Editar</button>
               <button class="btn btn-sm btn-red" onclick="deleteWithdrawal('${w.id}')">✕</button>
             </div>
           </div>
@@ -1170,74 +1547,79 @@
 
     function renderClosings() {
       let totAlloc = 0, totCur = 0, totFees = 0;
-      const dexStats = { Uniswap: { alloc: 0, cur: 0, fees: 0 }, Orca: { alloc: 0, cur: 0, fees: 0 } };
+      const byDex = { Uniswap: { alloc: 0, cur: 0, fees: 0 }, Orca: { alloc: 0, cur: 0, fees: 0 } };
       pools.forEach((p) => {
         const m = getPoolMetrics(p);
-        totAlloc += Number(p.allocated) || 0; totCur += m.currentValue; totFees += m.fees;
-        const d = dexStats[p.dex] || dexStats.Uniswap;
-        d.alloc += Number(p.allocated) || 0; d.cur += m.currentValue; d.fees += m.fees;
+        const alloc = Number(p.allocated) || 0;
+        totAlloc += alloc; totCur += m.currentValue; totFees += m.fees;
+        if (!byDex[p.dex]) byDex[p.dex] = { alloc: 0, cur: 0, fees: 0 };
+        byDex[p.dex].alloc += alloc; byDex[p.dex].cur += m.currentValue; byDex[p.dex].fees += m.fees;
       });
       const totPnl = (totCur + totFees) - totAlloc;
-
-      document.getElementById('badge-closings').textContent = closings.length;
+      document.getElementById('nav-count-closings').textContent = closings.length;
       document.getElementById('ckpi-equity').textContent = fmtUSD(totCur + totFees);
       document.getElementById('ckpi-alloc').textContent = fmtUSD(totAlloc);
       document.getElementById('ckpi-fees').textContent = fmtUSD(totFees);
-      document.getElementById('ckpi-fees-pct').textContent = fmtPct(totAlloc > 0 ? (totFees / totAlloc) * 100 : 0);
+      document.getElementById('ckpi-fees-pct').textContent = `+${totAlloc > 0 ? ((totFees / totAlloc) * 100).toFixed(2) : '0.00'}%`;
       const cp = document.getElementById('ckpi-pnl');
       cp.textContent = fmtSigned(totPnl);
       cp.className = 'kpi-val mono ' + (totPnl >= 0 ? 'text-green' : 'text-red');
       document.getElementById('ckpi-pnl-pct').textContent = fmtPct(totAlloc > 0 ? (totPnl / totAlloc) * 100 : 0);
 
-      ['Uniswap', 'Orca'].forEach((dex) => {
-        const d = dexStats[dex];
+      document.getElementById('dex-breakdown').innerHTML = Object.entries(byDex).map(([dex, d]) => {
         const pnl = (d.cur + d.fees) - d.alloc;
-        document.getElementById(`dex-${dex.toLowerCase()}`).innerHTML = `
-          <div class="panel-title">${dex}</div>
-          <div class="detail-row"><span class="text-muted">Alocado</span><strong class="mono">${fmtUSD(d.alloc)}</strong></div>
-          <div class="detail-row"><span class="text-muted">Valor Atual</span><strong class="mono">${fmtUSD(d.cur)}</strong></div>
-          <div class="detail-row"><span class="text-muted">Taxas</span><strong class="mono text-green">${fmtUSD(d.fees)} (${fmtPct(d.alloc > 0 ? (d.fees / d.alloc) * 100 : 0)})</strong></div>
-          <div class="detail-row"><span class="text-muted">P&amp;L</span><strong class="mono ${pnl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(pnl)} (${fmtPct(d.alloc > 0 ? (pnl / d.alloc) * 100 : 0)})</strong></div>
-        `;
-      });
-
-      const months = [...new Set(closings.map((c) => c.month).filter(Boolean))].sort().reverse();
-      const cSel = document.getElementById('closing-month-select');
-      cSel.innerHTML = `<option value="all">Todos os meses</option>` + months.map((m) => `<option value="${m}" ${m === closingMonthFilter ? 'selected' : ''}>${m}</option>`).join('');
-
-      const sortedC = closings.slice().sort((a, b) => (a.month || '').localeCompare(b.month || ''));
-      const maxAbs = Math.max(...sortedC.map((c) => Math.abs(Number(c.netResult) || 0)), 1);
-      document.getElementById('closing-chart').innerHTML = sortedC.length ? sortedC.map((c) => {
-        const v = Number(c.netResult) || 0;
-        const h = Math.max(8, (Math.abs(v) / maxAbs) * 80);
         return `
-          <div class="chart-col">
-            <div class="chart-half top">${v >= 0 ? `<span class="mono text-green" style="font-size:10px;">${fmtSigned(v)}</span><div class="chart-bar pos" style="height:${h}%;"></div>` : ''}</div>
-            <div class="chart-half bottom">${v < 0 ? `<div class="chart-bar neg" style="height:${h}%;"></div><span class="mono text-red" style="font-size:10px;">${fmtSigned(v)}</span>` : ''}</div>
-            <span class="text-dim" style="font-size:10px;">${c.month}</span>
+          <div class="panel">
+            <div class="panel-title">${dex}</div>
+            <div class="kv-list" style="margin-top:10px;">
+              <div class="kv-row"><span class="text-muted">Alocado</span><strong class="mono">${fmtUSD(d.alloc)}</strong></div>
+              <div class="kv-row"><span class="text-muted">Valor Atual</span><strong class="mono">${fmtUSD(d.cur)}</strong></div>
+              <div class="kv-row"><span class="text-muted">Taxas</span><strong class="mono text-green">${fmtUSD(d.fees)} (${fmtPct(d.alloc ? (d.fees / d.alloc) * 100 : 0)})</strong></div>
+              <div class="kv-row"><span class="text-muted">P&amp;L</span><strong class="mono ${pnl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(pnl)} (${fmtPct(d.alloc ? (pnl / d.alloc) * 100 : 0)})</strong></div>
+            </div>
           </div>
         `;
-      }).join('') : `<p class="text-dim">Nenhum fechamento mensal registrado ainda.</p>`;
+      }).join('');
 
-      const filteredC = sortedC.slice().reverse().filter((c) => {
-        if (closingMonthFilter !== 'all' && c.month !== closingMonthFilter) return false;
-        if (closingFilter === 'win' && (Number(c.netResult) || 0) < 0) return false;
-        if (closingFilter === 'loss' && (Number(c.netResult) || 0) >= 0) return false;
+      const sorted = closings.slice().sort((a, b) => (a.month || '').localeCompare(b.month || ''));
+      const maxAbs = Math.max(...sorted.map((c) => Math.abs(Number(c.netResult) || 0)), 1);
+      document.getElementById('closings-chart').innerHTML = sorted.length ? sorted.map((c) => {
+        const net = Number(c.netResult) || 0;
+        const h = Math.max(8, (Math.abs(net) / maxAbs) * 105);
+        return `
+          <div class="bar-col">
+            <span class="mono ${net >= 0 ? 'text-green' : 'text-red'}" style="font-size:10px;">${fmtSigned(net)}</span>
+            <div class="bar-fill ${net >= 0 ? 'pos' : 'neg'}" style="height:${h}px;"></div>
+            <span class="text-dim mono" style="font-size:10.5px;">${c.month}</span>
+          </div>
+        `;
+      }).join('') : `<p class="text-dim">Registre seu primeiro fechamento para ver o gráfico.</p>`;
+
+      const mSel = document.getElementById('closing-month-select');
+      const prevM = mSel.value || 'all';
+      mSel.innerHTML = `<option value="all">Todos os meses</option>` + sorted.slice().reverse().map((c) => `<option value="${c.month}">${c.month}</option>`).join('');
+      if ([...mSel.options].some((o) => o.value === prevM)) mSel.value = prevM;
+
+      const filtered = sorted.slice().reverse().filter((c) => {
+        const net = Number(c.netResult) || 0;
+        if (closingFilter === 'profit' && net < 0) return false;
+        if (closingFilter === 'loss' && net >= 0) return false;
+        if (mSel.value !== 'all' && c.month !== mSel.value) return false;
         return true;
       });
 
-      document.getElementById('closings-list').innerHTML = filteredC.length ? filteredC.map((c) => {
+      document.getElementById('closings-list').innerHTML = filtered.length ? filtered.map((c) => {
         const net = Number(c.netResult) || 0;
-        const alloc = Number(c.allocated) || 0;
-        const roi = alloc > 0 ? (net / alloc) * 100 : 0;
+        const roi = c.allocated > 0 ? (net / c.allocated) * 100 : 0;
         return `
-          <div class="list-item">
+          <div class="list-row">
             <div>
               <strong>${c.month}</strong>
-              <div class="text-dim" style="font-size:11.5px;">Alocado: ${fmtUSD(c.allocated)} • Pools: ${fmtUSD(c.poolsValue)} • Taxas: ${fmtUSD(c.fees)}</div>
+              <div class="text-dim" style="font-size:11.5px;">Aloc: ${fmtUSD(c.allocated)} • Pools: ${fmtUSD(c.poolsValue)} • Taxas: ${fmtUSD(c.fees)} • IL: ${fmtSigned(c.il)}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <strong class="mono ${net >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(net)} (${fmtPct(roi)})</strong>
+              <button class="btn btn-sm" onclick="editClosing('${c.id}')">Editar</button>
               <button class="btn btn-sm btn-red" onclick="deleteClosing('${c.id}')">✕</button>
             </div>
           </div>
@@ -1245,54 +1627,13 @@
       }).join('') : `<p class="text-dim">Nenhum fechamento encontrado.</p>`;
     }
 
-    function renderAll() {
-      renderTicker();
-      renderPools();
-      renderWithdrawals();
-      renderClosings();
-    }
+    function renderAll() { renderTicker(); renderPools(); renderWithdrawals(); renderClosings(); }
 
-    /* DRAWER */
-    function openDrawer(id) {
-      const p = pools.find((x) => String(x.id) === String(id));
-      if (!p) return;
-      activeDrawerId = p.id;
-      const m = getPoolMetrics(p);
-      document.getElementById('dr-title').textContent = `#${p.poolNumber} ${p.pair}`;
-      document.getElementById('dr-sub').textContent = `${p.dex} • ${p.feeTier || '0.05%'} • ${m.rangeHint}`;
-      document.getElementById('dr-body').innerHTML = `
-        <div class="detail-box">
-          <div class="detail-row"><span class="text-muted">Status</span><span class="status-badge ${m.inRange ? 'in' : 'out'}">${m.inRange ? 'Em Range' : 'Fora do Range'}</span></div>
-          <div class="detail-row"><span class="text-muted">Preço Atual</span><strong class="mono">${fmtPrice(m.livePrice)}</strong></div>
-          <div class="detail-row"><span class="text-muted">P0 Estimado</span><strong class="mono">${fmtPrice(m.P0)}</strong></div>
-          <div class="detail-row"><span class="text-muted">Range</span><strong class="mono">${fmtPrice(p.minPrice)} – ${fmtPrice(p.maxPrice)}</strong></div>
-        </div>
-        <div class="detail-box">
-          <div class="detail-row"><span class="text-muted">Capital Alocado</span><strong class="mono">${fmtUSD(p.allocated)}</strong></div>
-          <div class="detail-row"><span class="text-muted">Valor Atual</span><strong class="mono">${fmtUSD(m.currentValue)}</strong></div>
-          <div class="detail-row"><span class="text-muted">Valor se HODL</span><strong class="mono">${fmtUSD(m.hodlValue)}</strong></div>
-          <div class="detail-row"><span class="text-muted">Impermanent Loss</span><strong class="mono ${m.ilUsd >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.ilUsd)} (${fmtPct(m.ilPct)})</strong></div>
-          <div class="detail-row"><span class="text-muted">Taxas Sacadas</span><strong class="mono text-green">${fmtUSD(m.fees)} (${fmtPct(m.feesPct)})</strong></div>
-          <div class="detail-row"><span class="text-muted">Taxas vs IL</span><strong class="mono ${m.feesVsIl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.feesVsIl)}</strong></div>
-        </div>
-        <div class="detail-box">
-          <div class="detail-row"><span class="text-muted">Se sair agora (sem taxas)</span><strong class="mono ${m.pnlNoFees >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.pnlNoFees)} (${fmtPct(m.pnlNoFeesPct)})</strong></div>
-          <div class="detail-row"><span class="text-muted">Se sair agora (com taxas)</span><strong class="mono ${m.pnl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.pnl)} (${fmtPct(m.pnlPct)})</strong></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${p.url ? `<a href="${p.url}" target="_blank" class="btn" style="text-decoration:none;flex:1;">Abrir DEX ↗</a>` : ''}
-          <button class="btn" style="flex:1;" onclick="closeDrawer(); openPoolModal('${p.id}')">Editar</button>
-          <button class="btn btn-red" onclick="deletePool('${p.id}')">Excluir</button>
-        </div>
-      `;
-      document.getElementById('drawer-backdrop').classList.add('open');
-    }
-    function closeDrawer() { document.getElementById('drawer-backdrop').classList.remove('open'); }
-
-    /* AÇÕES */
+    /* AÇÕES & MODAIS */
     function switchTab(tab) {
-      document.querySelectorAll('.nav-btn, .bnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === `view-${tab}`));
+      document.querySelectorAll('.tab-view').forEach((s) => s.classList.toggle('active', s.id === `view-${tab}`));
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.mobile-nav button').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
       const titles = { pools: 'Visão Geral das Pools', yields: 'Ganhos / Retiradas', closings: 'Fechamento Mensal' };
       document.getElementById('page-title').textContent = titles[tab] || 'PoolControl';
     }
@@ -1303,7 +1644,7 @@
     }
     function setClosingFilter(f) {
       closingFilter = f;
-      document.querySelectorAll('#closing-pills .pill').forEach((b) => b.classList.toggle('active', b.dataset.cf === f));
+      document.querySelectorAll('#closing-filters .pill').forEach((b) => b.classList.toggle('active', b.dataset.cf === f));
       renderClosings();
     }
     function toggleTheme() {
@@ -1315,25 +1656,64 @@
     function togglePrivacy() {
       hideValues = !hideValues;
       document.getElementById('btn-privacy').textContent = hideValues ? '🙈' : '👁';
-      renderAll();
-      saveState();
+      renderAll(); saveState();
     }
+
+    function openDrawer(id) {
+      const p = pools.find((x) => String(x.id) === String(id));
+      if (!p) return;
+      activeDrawerId = id;
+      const m = getPoolMetrics(p);
+      document.getElementById('drawer-content').innerHTML = `
+        <div class="drawer-head">
+          <div>
+            <span class="pool-num mono">#${p.poolNumber}</span>
+            <h2 style="font-size:20px;margin-top:4px;">${p.pair}</h2>
+            <p class="text-dim" style="font-size:12px;">${p.dex} • ${p.feeTier || '0.05%'} • ${m.rangeHint}</p>
+          </div>
+          <button class="close-btn" onclick="closeDrawer()">&times;</button>
+        </div>
+        <div class="exit-box">
+          <div class="kv-row"><span class="text-muted">Se sair agora (sem taxas)</span><strong class="mono ${m.pnlNoFees >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.pnlNoFees)} (${fmtPct(m.pnlNoFeesPct)})</strong></div>
+          <div class="kv-row"><span class="text-muted">Se sair agora (com taxas)</span><strong class="mono ${m.pnl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.pnl)} (${fmtPct(m.pnlPct)})</strong></div>
+        </div>
+        <div class="kv-list">
+          <div class="kv-row"><span class="text-muted">Capital Alocado</span><strong class="mono">${fmtUSD(p.allocated)}</strong></div>
+          <div class="kv-row"><span class="text-muted">Valor Atual</span><strong class="mono">${fmtUSD(m.currentValue)}</strong></div>
+          <div class="kv-row"><span class="text-muted">Valor se HODL</span><strong class="mono">${fmtUSD(m.hodlValue)}</strong></div>
+          <div class="kv-row"><span class="text-muted">Impermanent Loss</span><strong class="mono ${m.ilUsd >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.ilUsd)} (${fmtPct(m.ilPct)})</strong></div>
+          <div class="kv-row"><span class="text-muted">Taxas Sacadas</span><strong class="mono text-green">${fmtUSD(m.fees)} (${fmtPct(m.feesPct)})</strong></div>
+          <div class="kv-row"><span class="text-muted">Taxas vs IL</span><strong class="mono ${m.feesVsIl >= 0 ? 'text-green' : 'text-red'}">${fmtSigned(m.feesVsIl)}</strong></div>
+          <div class="kv-row"><span class="text-muted">Preço Atual / P0 est.</span><strong class="mono">${fmtPrice(m.livePrice)} / ${fmtPrice(m.P0)}</strong></div>
+          <div class="kv-row"><span class="text-muted">Range</span><strong class="mono">${fmtPrice(p.minPrice)} – ${fmtPrice(p.maxPrice)}</strong></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;">
+          ${p.url ? `<a class="btn" style="grid-column:1/-1;text-decoration:none;" href="${p.url}" target="_blank" rel="noopener">Abrir na ${p.dex} ↗</a>` : ''}
+          <button class="btn btn-primary" onclick="closeDrawer(); openPoolModal('${p.id}')">Editar Pool</button>
+          <button class="btn btn-red" onclick="deletePool('${p.id}')">Excluir</button>
+        </div>
+      `;
+      document.getElementById('drawer-backdrop').classList.add('open');
+    }
+    function closeDrawer() { document.getElementById('drawer-backdrop').classList.remove('open'); }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function openAuthModal() { updateCloudUI(); openModal('modal-auth'); }
 
-    function openPoolModal(editId = '') {
-      document.getElementById('mp-id').value = editId;
-      if (editId) {
-        const p = pools.find((x) => String(x.id) === String(editId));
+    function openPoolModal(id = null) {
+      document.getElementById('mp-id').value = id || '';
+      if (id) {
+        const p = pools.find((x) => String(x.id) === String(id));
         if (!p) return;
         document.getElementById('mp-title').textContent = `Editar Pool #${p.poolNumber}`;
         document.getElementById('mp-pair').value = p.pair;
-        document.getElementById('mp-fee').value = p.feeTier || '0.05%';
+        document.getElementById('mp-dex').value = p.dex;
         document.getElementById('mp-min').value = p.minPrice;
         document.getElementById('mp-max').value = p.maxPrice;
         document.getElementById('mp-alloc').value = p.allocated;
         document.getElementById('mp-pct').value = p.pctAsset ?? 50;
+        document.getElementById('mp-fee').value = p.feeTier || '0.05%';
+        document.getElementById('mp-date').value = p.openDate || todayISO();
         document.getElementById('mp-url').value = p.url || '';
       } else {
         document.getElementById('mp-title').textContent = `Nova Pool #${nextPoolNumber}`;
@@ -1341,45 +1721,89 @@
         document.getElementById('mp-max').value = '';
         document.getElementById('mp-alloc').value = '';
         document.getElementById('mp-pct').value = 50;
+        document.getElementById('mp-date').value = todayISO();
         document.getElementById('mp-url').value = '';
       }
       openModal('modal-pool');
     }
+
     function savePool() {
       const id = document.getElementById('mp-id').value;
-      const pair = document.getElementById('mp-pair').value;
-      const dex = PAIR_MAP[pair].dex;
-      const feeTier = document.getElementById('mp-fee').value;
-      const minPrice = parseFloat(document.getElementById('mp-min').value);
-      const maxPrice = parseFloat(document.getElementById('mp-max').value);
-      const allocated = parseFloat(document.getElementById('mp-alloc').value);
-      const pctAsset = parseFloat(document.getElementById('mp-pct').value) || 50;
-      const url = document.getElementById('mp-url').value.trim();
-      if (!minPrice || !maxPrice || maxPrice <= minPrice || !allocated) { toast('Preencha range e valor alocado válidos.', 'err'); return; }
+      const obj = {
+        pair: document.getElementById('mp-pair').value,
+        dex: document.getElementById('mp-dex').value,
+        minPrice: parseFloat(document.getElementById('mp-min').value),
+        maxPrice: parseFloat(document.getElementById('mp-max').value),
+        allocated: parseFloat(document.getElementById('mp-alloc').value),
+        pctAsset: parseFloat(document.getElementById('mp-pct').value) || 50,
+        feeTier: document.getElementById('mp-fee').value,
+        openDate: document.getElementById('mp-date').value || todayISO(),
+        url: document.getElementById('mp-url').value.trim(),
+      };
+      obj.pctUsdc = 100 - obj.pctAsset;
+      if (!obj.minPrice || !obj.maxPrice || obj.maxPrice <= obj.minPrice || !obj.allocated) {
+        toast('Preencha range e valor alocado válidos.', 'err'); return;
+      }
       if (id) {
-        const idx = pools.findIndex((x) => String(x.id) === String(id));
-        if (idx !== -1) pools[idx] = { ...pools[idx], pair, dex, feeTier, minPrice, maxPrice, allocated, pctAsset, url };
+        const idx = pools.findIndex((p) => String(p.id) === String(id));
+        if (idx !== -1) pools[idx] = { ...pools[idx], ...obj };
       } else {
-        pools.push({ id: `pool-${Date.now()}`, poolNumber: nextPoolNumber++, pair, dex, feeTier, minPrice, maxPrice, allocated, pctAsset, url });
+        pools.push({ id: `pool-${Date.now()}`, poolNumber: nextPoolNumber++, ...obj });
       }
       closeModal('modal-pool'); renderAll(); saveState(); toast('Pool salva!', 'ok');
     }
+
     function deletePool(id) {
-      pools = pools.filter((x) => String(x.id) !== String(id));
-      closeDrawer(); renderAll(); saveState(); toast('Pool removida.', 'info');
+      pools = pools.filter((p) => String(p.id) !== String(id));
+      closeDrawer(); renderAll(); saveState(); toast('Pool excluída.');
     }
 
     function addWithdrawal() {
+      const editId = document.getElementById('w-edit-id').value;
       const poolId = document.getElementById('w-pool').value;
       const amount = parseFloat(document.getElementById('w-amount').value);
       const date = document.getElementById('w-date').value || todayISO();
       const note = document.getElementById('w-note').value.trim();
       if (!poolId || !amount || amount <= 0) { toast('Informe pool e valor válidos.', 'err'); return; }
       const p = pools.find((x) => String(x.id) === String(poolId));
-      withdrawals.push({ id: `w-${Date.now()}`, poolId, poolSnapshot: p ? `#${p.poolNumber} ${p.pair} (${p.dex})` : '', amount, date, refMonth: date.slice(0, 7), note });
+      const poolSnapshot = p ? `#${p.poolNumber} ${p.pair} (${p.dex})` : '';
+      if (editId) {
+        const idx = withdrawals.findIndex((x) => String(x.id) === String(editId));
+        if (idx !== -1) {
+          withdrawals[idx] = { ...withdrawals[idx], poolId, poolSnapshot, amount, date, refMonth: date.slice(0, 7), note };
+        }
+        cancelEditWithdrawal();
+        toast('Retirada atualizada!', 'ok');
+      } else {
+        withdrawals.push({ id: `w-${Date.now()}`, poolId, poolSnapshot, amount, date, refMonth: date.slice(0, 7), note });
+        document.getElementById('w-amount').value = '';
+        document.getElementById('w-note').value = '';
+        toast('Retirada registrada!', 'ok');
+      }
+      renderAll(); saveState();
+    }
+    function editWithdrawal(id) {
+      const w = withdrawals.find((x) => String(x.id) === String(id));
+      if (!w) return;
+      document.getElementById('w-edit-id').value = w.id;
+      document.getElementById('w-form-title').textContent = 'Editar Retirada';
+      document.getElementById('w-submit-btn').textContent = 'Salvar Alteração';
+      document.getElementById('w-cancel-btn').style.display = 'inline-flex';
+      const fp = findPoolForWithdrawal(w);
+      if (fp) document.getElementById('w-pool').value = fp.id;
+      document.getElementById('w-amount').value = w.amount;
+      document.getElementById('w-date').value = w.date || todayISO();
+      document.getElementById('w-note').value = w.note || '';
+      updateWithdrawPreview();
+    }
+    function cancelEditWithdrawal() {
+      document.getElementById('w-edit-id').value = '';
+      document.getElementById('w-form-title').textContent = 'Registrar Retirada';
+      document.getElementById('w-submit-btn').textContent = '+ Registrar Ganho';
+      document.getElementById('w-cancel-btn').style.display = 'none';
       document.getElementById('w-amount').value = '';
       document.getElementById('w-note').value = '';
-      renderAll(); saveState(); toast('Retirada registrada!', 'ok');
+      updateWithdrawPreview();
     }
     function deleteWithdrawal(id) {
       withdrawals = withdrawals.filter((x) => String(x.id) !== String(id));
@@ -1391,38 +1815,54 @@
       prefillClosing();
       openModal('modal-closing');
     }
+    function editClosing(id) {
+      const c = closings.find((x) => String(x.id) === String(id));
+      if (!c) return;
+      document.getElementById('mc-month').value = c.month;
+      document.getElementById('mc-alloc').value = c.allocated;
+      document.getElementById('mc-val').value = c.poolsValue;
+      document.getElementById('mc-fees').value = c.fees;
+      document.getElementById('mc-il').value = c.il;
+      document.getElementById('mc-net').value = c.netResult;
+      document.getElementById('mc-note').value = c.note || '';
+      openModal('modal-closing');
+    }
     function prefillClosing() {
-      let a = 0, v = 0, il = 0;
-      const ym = document.getElementById('mc-month').value;
-      pools.forEach((p) => { const m = getPoolMetrics(p); a += Number(p.allocated) || 0; v += m.currentValue; il += m.ilUsd; });
-      const f = withdrawals.filter((w) => (w.refMonth || (w.date || '').slice(0, 7)) === ym).reduce((s, w) => s + (Number(w.amount) || 0), 0);
-      document.getElementById('mc-alloc').value = a.toFixed(2);
-      document.getElementById('mc-val').value = v.toFixed(2);
-      document.getElementById('mc-fees').value = f.toFixed(2);
+      const ym = document.getElementById('mc-month').value || todayISO().slice(0, 7);
+      let alloc = 0, cur = 0, il = 0;
+      pools.forEach((p) => { const m = getPoolMetrics(p); alloc += Number(p.allocated) || 0; cur += m.currentValue; il += m.ilUsd; });
+      const fees = withdrawals.filter((w) => (w.refMonth || (w.date || '').slice(0, 7)) === ym).reduce((s, w) => s + (Number(w.amount) || 0), 0);
+      document.getElementById('mc-alloc').value = alloc.toFixed(2);
+      document.getElementById('mc-val').value = cur.toFixed(2);
+      document.getElementById('mc-fees').value = fees.toFixed(2);
       document.getElementById('mc-il').value = il.toFixed(2);
       recalcClosing();
     }
     function recalcClosing() {
-      const a = parseFloat(document.getElementById('mc-alloc').value) || 0;
-      const v = parseFloat(document.getElementById('mc-val').value) || 0;
-      const f = parseFloat(document.getElementById('mc-fees').value) || 0;
-      document.getElementById('mc-net').value = ((v + f) - a).toFixed(2);
+      const alloc = parseFloat(document.getElementById('mc-alloc').value) || 0;
+      const cur = parseFloat(document.getElementById('mc-val').value) || 0;
+      const fees = parseFloat(document.getElementById('mc-fees').value) || 0;
+      document.getElementById('mc-net').value = ((cur + fees) - alloc).toFixed(2);
     }
     function saveClosing() {
       const month = document.getElementById('mc-month').value;
-      const allocated = parseFloat(document.getElementById('mc-alloc').value) || 0;
-      const poolsValue = parseFloat(document.getElementById('mc-val').value) || 0;
-      const fees = parseFloat(document.getElementById('mc-fees').value) || 0;
-      const il = parseFloat(document.getElementById('mc-il').value) || 0;
-      const netResult = parseFloat(document.getElementById('mc-net').value) || 0;
-      const note = document.getElementById('mc-note').value.trim();
+      if (!month) return;
+      const obj = {
+        id: `cl-${Date.now()}`,
+        month,
+        allocated: parseFloat(document.getElementById('mc-alloc').value) || 0,
+        poolsValue: parseFloat(document.getElementById('mc-val').value) || 0,
+        fees: parseFloat(document.getElementById('mc-fees').value) || 0,
+        il: parseFloat(document.getElementById('mc-il').value) || 0,
+        netResult: parseFloat(document.getElementById('mc-net').value) || 0,
+        note: document.getElementById('mc-note').value.trim(),
+      };
       const idx = closings.findIndex((c) => c.month === month);
-      if (idx !== -1) closings[idx] = { ...closings[idx], allocated, poolsValue, fees, il, netResult, note };
-      else closings.push({ id: `cl-${Date.now()}`, month, allocated, poolsValue, fees, il, netResult, note });
+      if (idx !== -1) closings[idx] = { ...closings[idx], ...obj }; else closings.push(obj);
       closeModal('modal-closing'); renderAll(); saveState(); toast('Fechamento salvo!', 'ok');
     }
     function deleteClosing(id) {
-      closings = closings.filter((x) => String(x.id) !== String(id));
+      closings = closings.filter((c) => String(c.id) !== String(id));
       renderAll(); saveState();
     }
 
@@ -1446,8 +1886,8 @@
       switchTab, setPoolFilter, setClosingFilter, toggleTheme, togglePrivacy,
       fetchPrices, openDrawer, closeDrawer, openModal, closeModal,
       openAuthModal, handleSignIn, handleSignUp, handleSignOut, loadFromCloud,
-      openPoolModal, savePool, deletePool, updateWithdrawPreview, addWithdrawal, deleteWithdrawal,
-      openClosingModal, prefillClosing, recalcClosing, saveClosing, deleteClosing, exportBackup,
+      openPoolModal, savePool, deletePool, updateWithdrawPreview, addWithdrawal, editWithdrawal, cancelEditWithdrawal, deleteWithdrawal,
+      openClosingModal, editClosing, prefillClosing, recalcClosing, saveClosing, deleteClosing, exportBackup,
     });
 
     async function init() {
@@ -1462,6 +1902,10 @@
       updateCloudUI();
       if (currentUser) await loadFromCloud(false);
       fetchPrices(false);
+      connectPriceStream();
+      window.addEventListener('focus', () => {
+        if (currentUser) loadFromCloud(false);
+      });
     }
     init();
   </script>
