@@ -133,7 +133,6 @@
     .pool-card.out-range { border-color: var(--red-border); }
     .pool-card.out-range::before { background: linear-gradient(90deg, var(--red), #f97316); }
 
-    /* Barra de Range Premium Fintech (gradiente violeta → esmeralda) */
     .range-track {
       position: relative;
       height: 7px;
@@ -148,12 +147,12 @@
       top: 0;
       bottom: 0;
       border-radius: 999px;
-      background: linear-gradient(90deg, #6366f1, #10b981);
-      opacity: 0.78;
+      background: #10b981;
+      opacity: 0.72;
     }
     .pool-card.out-range .range-zone {
-      background: linear-gradient(90deg, var(--red), #f97316);
-      opacity: 0.4;
+      background: var(--red);
+      opacity: 0.35;
     }
     .range-marker {
       position: absolute;
@@ -166,10 +165,9 @@
       z-index: 2;
       transition: left 0.4s ease;
     }
-    .range-marker.in { background: #10b981; box-shadow: 0 0 12px rgba(16, 185, 129, 0.75); }
-    .range-marker.out { background: var(--red); box-shadow: 0 0 12px rgba(244, 63, 94, 0.75); }
+    .range-marker.in { background: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.55); }
+    .range-marker.out { background: var(--red); box-shadow: 0 0 10px rgba(244, 63, 94, 0.55); }
 
-    /* Drawer lateral deslizante */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -204,7 +202,6 @@
       transform: translateX(0);
     }
 
-    /* Toast */
     #toast {
       position: fixed;
       bottom: 84px;
@@ -257,7 +254,6 @@
       </button>
     </nav>
 
-    <!-- Cotações ao vivo na sidebar -->
     <div class="rounded-2xl p-4 flex flex-col gap-2.5 border" style="background: var(--surface); border-color: var(--border);">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-dim);">Cotações ao Vivo</span>
@@ -291,7 +287,6 @@
 
   <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
   <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
-    <!-- Top Bar -->
     <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
       <div class="flex items-center gap-3 lg:hidden">
         <div class="brand-logo">P</div>
@@ -307,7 +302,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- Botão Claro / Escuro bem visível -->
         <button id="theme-toggle" onclick="toggleTheme()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all hover:opacity-90" style="background: var(--card); border-color: var(--border-strong); color: var(--text);">
           <span id="theme-icon">☀️</span>
           <span id="theme-text">Claro</span>
@@ -323,7 +317,6 @@
       </div>
     </header>
 
-    <!-- Cotações em pílulas no celular -->
     <div class="flex lg:hidden gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar">
       <div class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border" style="background: var(--card); border-color: var(--border);">BTC <span id="mob-btc" class="ml-1 tabular-nums">$84,250</span></div>
       <div class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border" style="background: var(--card); border-color: var(--border);">ETH <span id="mob-eth" class="ml-1 tabular-nums">$2,480</span></div>
@@ -332,7 +325,6 @@
 
     <!-- ==================== ABA: POOLS ==================== -->
     <section id="tab-pools">
-      <!-- KPIs -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
           <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Valor Total Atual</div>
@@ -352,7 +344,6 @@
         </div>
       </div>
 
-      <!-- Filtros -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div class="flex flex-wrap gap-2">
           <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Todas</button>
@@ -364,45 +355,52 @@
         <input id="search-input" oninput="renderPools()" type="text" placeholder="Buscar par ou #..." class="w-full sm:w-56 px-3.5 py-1.5 rounded-xl text-xs border outline-none" style="background: var(--card); border-color: var(--border); color: var(--text);" />
       </div>
 
-      <!-- Grade de Cards Minimalistas -->
       <div id="pools-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- ==================== ABA: GANHOS / RETIRADAS ==================== -->
     <section id="tab-withdrawals" class="hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        <div class="rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
-          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Total de Ganhos Sacados</div>
-          <div id="wd-total-kpi" class="text-2xl font-bold tabular-nums" style="color: var(--green);">$0.00</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Total Sacado</div>
+          <div id="wd-total-kpi" class="text-xl sm:text-2xl font-bold tabular-nums" style="color: var(--green);">$0.00</div>
         </div>
-        <div class="rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
-          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Registros de Retirada</div>
-          <div id="wd-count-kpi" class="text-2xl font-bold tabular-nums">0</div>
+        <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Retorno Médio (%)</div>
+          <div id="wd-pct-kpi" class="text-xl sm:text-2xl font-bold tabular-nums" style="color: var(--green);">+0.00%</div>
         </div>
-        <div class="rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
-          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Média por Retirada</div>
-          <div id="wd-avg-kpi" class="text-2xl font-bold tabular-nums">$0.00</div>
+        <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Última Retirada</div>
+          <div id="wd-last-kpi" class="text-xl sm:text-2xl font-bold tabular-nums">$0.00</div>
+        </div>
+        <div class="rounded-2xl p-4 sm:p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Qtd. de Registros</div>
+          <div id="wd-count-kpi" class="text-xl sm:text-2xl font-bold tabular-nums">0</div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="rounded-2xl p-5 border h-fit" style="background: var(--card); border-color: var(--border);">
           <h2 class="text-base font-bold mb-1">Registrar Retirada</h2>
-          <p class="text-xs mb-4" style="color: var(--text-muted);">O valor será somado automaticamente nas taxas da pool escolhida.</p>
+          <p class="text-xs mb-4" style="color: var(--text-muted);">Veja na hora quanto % de taxa você ganhou sobre o capital da pool.</p>
           <form onsubmit="addWithdrawalForm(event)" class="flex flex-col gap-3">
             <div>
               <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Pool</label>
-              <select id="wd-pool" required class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);"></select>
+              <select id="wd-pool" onchange="updateWithdrawalPctPreview()" required class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);"></select>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Valor ($)</label>
-                <input id="wd-amount" type="number" step="0.01" min="0.01" required placeholder="25.00" class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+                <input id="wd-amount" oninput="updateWithdrawalPctPreview()" type="number" step="0.01" min="0.01" required placeholder="25.00" class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
               </div>
               <div>
                 <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Data</label>
                 <input id="wd-date" type="date" required class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
               </div>
+            </div>
+            <div id="wd-pct-preview" class="rounded-xl px-3 py-2 text-xs font-medium flex items-center justify-between border" style="background: var(--green-soft); border-color: var(--green-border); color: var(--green);">
+              <span>Ganho sobre o capital alocado:</span>
+              <strong id="wd-pct-preview-val" class="tabular-nums">+0.00%</strong>
             </div>
             <div>
               <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Observação (opcional)</label>
@@ -414,7 +412,7 @@
 
         <div class="lg:col-span-2 rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
           <h2 class="text-base font-bold mb-1">Histórico de Retiradas</h2>
-          <p class="text-xs mb-4" style="color: var(--text-muted);">Todas as coletas e saques de taxas registrados.</p>
+          <p class="text-xs mb-4" style="color: var(--text-muted);">Cada coleta mostra o valor em dólar e a porcentagem (%) ganha sobre o capital da pool.</p>
           <div id="withdrawals-list" class="flex flex-col gap-2.5"></div>
         </div>
       </div>
@@ -432,16 +430,16 @@
 
   <!-- ==================== NAVEGAÇÃO INFERIOR (MOBILE) ==================== -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t flex items-center justify-around py-2.5 px-4" style="background: var(--bg-sidebar); border-color: var(--border);">
-    <button onclick="switchTab('pools')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--accent);">
+    <button onclick="switchTab('pools')" data-tab="pools" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--accent);">
       <span class="text-base">📊</span> Pools
     </button>
-    <button onclick="switchTab('withdrawals')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
+    <button onclick="switchTab('withdrawals')" data-tab="withdrawals" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
       <span class="text-base">💸</span> Ganhos
     </button>
     <button onclick="openPoolModal()" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
       <span class="text-base">➕</span> Nova
     </button>
-    <button onclick="switchTab('monthly')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
+    <button onclick="switchTab('monthly')" data-tab="monthly" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
       <span class="text-base">📅</span> Resumo
     </button>
     <button onclick="openAuthModal()" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
@@ -576,9 +574,6 @@
     let isRemoteSyncing = false;
     let saveTimer = null;
 
-    // =========================================================================
-    // DADOS INICIAIS — 19 POOLS (UNISWAP & ORCA)
-    // =========================================================================
     const DEFAULT_POOLS = [
       { id: 1, pair: 'WBTC/USDC', dex: 'Uniswap', fee: '0.30%', date: '21/11/2025', min: 73045.7, max: 144756, allocated: 600, current: 536.58, fees: 42.10, asset: 'BTC' },
       { id: 2, pair: 'WBTC/USDC', dex: 'Uniswap', fee: '0.30%', date: '17/11/2025', min: 81376, max: 134701, allocated: 550, current: 484.80, fees: 36.40, asset: 'BTC' },
@@ -663,7 +658,6 @@
       state.closings = Array.isArray(data.closings) ? data.closings : [];
       state.nextPoolNumber = Number(data.nextPoolNumber) || (state.pools.length + 1);
 
-      // Soma retiradas vinculadas por rawId ou id numérico
       state.pools.forEach(p => {
         const linked = state.withdrawals.filter(w => String(w.poolId) === p.rawId || String(w.poolId) === String(p.id));
         if (linked.length) {
@@ -745,7 +739,7 @@
           .maybeSingle();
 
         if (error) {
-          if (notify) showToast('Erro ao carregar dados do Supabase.', 'error');
+          if (notify) showToast('Erro ao carregar dados do Supabase.');
           return;
         }
         if (row && row.data && Array.isArray(row.data.pools) && row.data.pools.length) {
@@ -823,10 +817,14 @@
       if (!email || password.length < 6) return showToast('Use e-mail válido e senha com mín. 6 dígitos.');
       const { data, error } = await sb.auth.signUp({ email, password });
       if (error) return showToast(error.message);
-      currentUser = data.user;
-      updateSyncUI();
-      await loadFromSupabase(true);
-      closeAuthModal();
+      if (data.session && data.user) {
+        currentUser = data.user;
+        updateSyncUI();
+        await loadFromSupabase(true);
+        closeAuthModal();
+      } else {
+        showToast('Conta criada! Confirme seu e-mail ou desative "Confirm email" no Supabase.');
+      }
     }
 
     async function handleSupabaseSignOut() {
@@ -853,7 +851,6 @@
       setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    // ==================== TEMA DARK / LIGHT ====================
     function applyTheme() {
       document.body.setAttribute('data-mode', state.mode);
       const isLight = state.mode === 'light';
@@ -867,7 +864,6 @@
       saveState();
     }
 
-    // ==================== COTAÇÕES AO VIVO ====================
     async function fetchLivePrices() {
       try {
         const res = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=["BTCUSDT","ETHUSDT","SOLUSDT"]');
@@ -892,7 +888,6 @@
       ['side-sol', 'mob-sol'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = fmtPrice(state.prices.SOL); });
     }
 
-    // ==================== NAVEGAÇÃO ====================
     function switchTab(tab) {
       document.getElementById('tab-pools').classList.toggle('hidden', tab !== 'pools');
       document.getElementById('tab-withdrawals').classList.toggle('hidden', tab !== 'withdrawals');
@@ -900,6 +895,10 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.style.background = active ? 'var(--accent-soft)' : 'transparent';
+        btn.style.color = active ? 'var(--accent)' : 'var(--text-muted)';
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
         btn.style.color = active ? 'var(--accent)' : 'var(--text-muted)';
       });
       if (tab === 'withdrawals') renderWithdrawals();
@@ -917,7 +916,6 @@
       renderPools();
     }
 
-    // ==================== CÁLCULOS DA POOL ====================
     function getPoolMetrics(p) {
       const asset = p.asset || (p.pair.includes('ETH') ? 'ETH' : p.pair.includes('SOL') ? 'SOL' : 'BTC');
       const livePrice = state.prices[asset] || 0;
@@ -925,7 +923,6 @@
       const pnl = (p.current - p.allocated) + (p.fees || 0);
       const pnlPct = p.allocated > 0 ? (pnl / p.allocated) * 100 : 0;
 
-      // Posição visual do marcador na barra (12%..88% = em range)
       let pct = 50;
       if (p.max > p.min) {
         if (livePrice < p.min) pct = 6;
@@ -936,12 +933,10 @@
       return { livePrice, inRange, pnl, pnlPct, pct, asset };
     }
 
-    // ==================== RENDERIZAR POOLS ====================
     function renderPools() {
       const grid = document.getElementById('pools-grid');
       const q = (document.getElementById('search-input').value || '').toLowerCase();
 
-      // KPIs globais
       let totalCurrent = 0, totalPnl = 0, totalFees = 0, inRangeCount = 0;
       state.pools.forEach(p => {
         const m = getPoolMetrics(p);
@@ -963,69 +958,132 @@
         if (state.filter === 'in' && !m.inRange) return false;
         if (state.filter === 'out' && m.inRange) return false;
         if ((state.filter === 'Uniswap' || state.filter === 'Orca') && p.dex !== state.filter) return false;
-        if (q && !`${p.id} ${p.pair} ${p.dex}`.toLowerCase().includes(q)) return false;
+        if (q) {
+          const hay = `#${p.id} ${p.pair} ${p.dex}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
         return true;
       });
 
       if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm" style="color: var(--text-muted);">Nenhuma pool encontrada com este filtro.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm rounded-2xl border" style="background: var(--card); border-color: var(--border); color: var(--text-muted);">Nenhuma pool encontrada para este filtro.</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(p => {
         const m = getPoolMetrics(p);
-        const statusColor = m.inRange ? 'var(--green)' : 'var(--red)';
-        const statusBg = m.inRange ? 'var(--green-soft)' : 'var(--red-soft)';
-        const statusBorder = m.inRange ? 'var(--green-border)' : 'var(--red-border)';
-        const pnlColor = m.pnl >= 0 ? 'var(--green)' : 'var(--red)';
-
         return `
-          <article class="pool-card ${m.inRange ? '' : 'out-range'}" onclick="openDrawer(${p.id})">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-md" style="background: var(--surface); color: var(--text-muted);">#${p.id}</span>
-                  <h3 class="text-base font-bold tracking-tight">${p.pair}</h3>
-                </div>
-                <div class="text-[11px] mt-1" style="color: var(--text-dim);">${p.dex} • ${p.fee || '0.30%'}</div>
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap" style="background: ${statusBg}; color: ${statusColor}; border-color: ${statusBorder};">
-                ${m.inRange ? '● Em Range' : '● Fora'}
-              </span>
-            </div>
-
+        <article onclick="openDrawer(${p.id})" class="pool-card ${m.inRange ? '' : 'out-range'}">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex justify-between text-[11px] tabular-nums mb-1" style="color: var(--text-dim);">
-                <span>${fmtPrice(p.min)}</span>
-                <span class="font-semibold" style="color: var(--text);">${fmtPrice(m.livePrice)}</span>
-                <span>${fmtPrice(p.max)}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-lg" style="background: var(--surface); color: var(--text-muted);">#${p.id}</span>
+                <h3 class="text-base font-bold tracking-tight">${p.pair}</h3>
               </div>
-              <div class="range-track">
-                <div class="range-zone"></div>
-                <div class="range-marker ${m.inRange ? 'in' : 'out'}" style="left: ${m.pct}%;"></div>
-              </div>
+              <div class="text-xs mt-1" style="color: var(--text-dim);">${p.dex} • ${p.fee || '0.05%'}</div>
             </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0" style="background: ${m.inRange ? 'var(--green-soft)' : 'var(--red-soft)'}; color: ${m.inRange ? 'var(--green)' : 'var(--red)'};">
+              ${m.inRange ? 'Em Range' : 'Fora do Range'}
+            </span>
+          </div>
 
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t" style="border-color: var(--border);">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-dim);">Atual</div>
-                <div class="text-sm font-bold tabular-nums">$${fmt(p.current)}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-dim);">P&L</div>
-                <div class="text-sm font-bold tabular-nums" style="color: ${pnlColor};">${m.pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(m.pnl))}</div>
-              </div>
-              <div class="text-right">
-                <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-dim);">Taxas</div>
-                <div class="text-sm font-bold tabular-nums" style="color: var(--green);">$${fmt(p.fees)}</div>
-              </div>
+          <div>
+            <div class="flex justify-between text-[11px] tabular-nums mb-1" style="color: var(--text-muted);">
+              <span>${fmtPrice(p.min)}</span>
+              <span class="font-semibold" style="color: var(--text);">${fmtPrice(m.livePrice)}</span>
+              <span>${fmtPrice(p.max)}</span>
             </div>
-          </article>
-        `;
+            <div class="range-track">
+              <div class="range-zone"></div>
+              <div class="range-marker ${m.inRange ? 'in' : 'out'}" style="left: ${m.pct}%;"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t" style="border-color: var(--border);">
+            <div>
+              <div class="text-[10px] font-medium" style="color: var(--text-dim);">Valor Atual</div>
+              <div class="text-sm font-bold tabular-nums">$${fmt(p.current)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-medium" style="color: var(--text-dim);">P&amp;L Líquido</div>
+              <div class="text-sm font-bold tabular-nums" style="color: ${m.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${m.pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(m.pnl))}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-medium" style="color: var(--text-dim);">Taxas</div>
+              <div class="text-sm font-bold tabular-nums" style="color: var(--green);">$${fmt(p.fees)}</div>
+            </div>
+          </div>
+        </article>`;
       }).join('');
     }
 
-    // ==================== DRAWER DE DETALHES ====================
+    function updateWithdrawalPctPreview() {
+      const poolId = Number(document.getElementById('wd-pool')?.value);
+      const amount = parseFloat(document.getElementById('wd-amount')?.value || 0);
+      const p = state.pools.find(x => x.id === poolId);
+      const el = document.getElementById('wd-pct-preview-val');
+      if (!el) return;
+      if (p && p.allocated > 0 && amount > 0) {
+        const pct = (amount / p.allocated) * 100;
+        el.textContent = `+${pct.toFixed(2)}%`;
+      } else {
+        el.textContent = '+0.00%';
+      }
+    }
+
+    function renderWithdrawals() {
+      const select = document.getElementById('wd-pool');
+      const dateInput = document.getElementById('wd-date');
+      if (select) {
+        select.innerHTML = state.pools.map(p => `<option value="${p.id}">#${p.id} ${p.pair} (${p.dex})</option>`).join('');
+      }
+      if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+      updateWithdrawalPctPreview();
+
+      const list = document.getElementById('withdrawals-list');
+      const totalFeesFromPools = state.pools.reduce((acc, p) => acc + Number(p.fees || 0), 0);
+      const count = state.withdrawals.length;
+      const lastAmt = count ? Number(state.withdrawals[0].amount || 0) : 0;
+
+      let pctSum = 0, pctCount = 0;
+      state.withdrawals.forEach(w => {
+        const p = state.pools.find(x => String(x.rawId) === String(w.poolId) || String(x.id) === String(w.poolId));
+        if (p && p.allocated > 0) {
+          pctSum += (Number(w.amount || 0) / p.allocated) * 100;
+          pctCount++;
+        }
+      });
+
+      document.getElementById('wd-total-kpi').textContent = '$' + fmt(totalFeesFromPools);
+      document.getElementById('wd-pct-kpi').textContent = `+${(pctCount ? pctSum / pctCount : 0).toFixed(2)}%`;
+      document.getElementById('wd-last-kpi').textContent = '$' + fmt(lastAmt);
+      document.getElementById('wd-count-kpi').textContent = count;
+
+      if (!count) {
+        list.innerHTML = `<div class="text-center py-10 text-sm" style="color: var(--text-muted);">Nenhuma retirada registrada ainda. Use o formulário ao lado ou o botão "+ Sacar Taxa" em qualquer pool.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.withdrawals.map(w => {
+        const p = state.pools.find(x => String(x.rawId) === String(w.poolId) || String(x.id) === String(w.poolId));
+        const pct = (p && p.allocated > 0) ? (Number(w.amount || 0) / p.allocated) * 100 : null;
+        return `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+          <div>
+            <div class="text-sm font-bold">${w.pair || (p ? p.pair : 'Pool ' + w.poolId)} <span class="text-xs font-normal" style="color: var(--text-dim);">• ${w.dex || (p ? p.dex : '')}</span></div>
+            <div class="text-xs" style="color: var(--text-muted);">${w.date || '-'}${w.note ? ' • ' + w.note : ''}</div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            ${pct !== null ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums" style="background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border);">+${pct.toFixed(2)}%</span>` : ''}
+            <span class="text-sm font-bold tabular-nums" style="color: var(--green);">+$${fmt(w.amount)}</span>
+            <button onclick="deleteWithdrawal('${w.id}')" title="Remover" class="text-xs px-2 py-1 rounded-lg border" style="border-color: var(--red-border); color: var(--red);">✕</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function openDrawer(id) {
       const p = state.pools.find(x => x.id === id);
       if (!p) return;
@@ -1103,7 +1161,7 @@
       p.fees = Number((Number(p.fees || 0) + 10).toFixed(2));
       state.withdrawals.unshift({
         id: Date.now(),
-        poolId: p.id,
+        poolId: p.rawId || p.id,
         pair: p.pair,
         dex: p.dex,
         amount: 10,
@@ -1116,45 +1174,6 @@
       showToast('+$10.00 em taxas adicionado à pool #' + id);
     }
 
-    // ==================== GANHOS / RETIRADAS ====================
-    function renderWithdrawals() {
-      const select = document.getElementById('wd-pool');
-      const dateInput = document.getElementById('wd-date');
-      if (select) {
-        select.innerHTML = state.pools.map(p => `<option value="${p.id}">#${p.id} ${p.pair} (${p.dex})</option>`).join('');
-      }
-      if (dateInput && !dateInput.value) {
-        dateInput.value = new Date().toISOString().split('T')[0];
-      }
-
-      const list = document.getElementById('withdrawals-list');
-      const totalFeesFromPools = state.pools.reduce((acc, p) => acc + Number(p.fees || 0), 0);
-      const count = state.withdrawals.length;
-      const totalLog = state.withdrawals.reduce((acc, w) => acc + Number(w.amount || 0), 0);
-
-      document.getElementById('wd-total-kpi').textContent = '$' + fmt(totalFeesFromPools);
-      document.getElementById('wd-count-kpi').textContent = count;
-      document.getElementById('wd-avg-kpi').textContent = '$' + fmt(count ? totalLog / count : 0);
-
-      if (!count) {
-        list.innerHTML = `<div class="text-center py-10 text-sm" style="color: var(--text-muted);">Nenhuma retirada registrada ainda. Use o formulário ao lado ou o botão "+ Sacar Taxa" em qualquer pool.</div>`;
-        return;
-      }
-
-      list.innerHTML = state.withdrawals.map(w => `
-        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-          <div>
-            <div class="text-sm font-bold">#${w.poolId} ${w.pair} <span class="text-xs font-normal" style="color: var(--text-dim);">• ${w.dex}</span></div>
-            <div class="text-xs" style="color: var(--text-muted);">${w.date}${w.note ? ' • ' + w.note : ''}</div>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-sm font-bold tabular-nums" style="color: var(--green);">+$${fmt(w.amount)}</span>
-            <button onclick="deleteWithdrawal(${w.id})" title="Remover" class="text-xs px-2 py-1 rounded-lg border" style="border-color: var(--red-border); color: var(--red);">✕</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
     function addWithdrawalForm(e) {
       e.preventDefault();
       const poolId = Number(document.getElementById('wd-pool').value);
@@ -1165,7 +1184,7 @@
       if (!p || isNaN(amount) || amount <= 0) return;
 
       p.fees = Number((Number(p.fees || 0) + amount).toFixed(2));
-      state.withdrawals.unshift({ id: Date.now(), poolId: p.id, pair: p.pair, dex: p.dex, amount, date, note });
+      state.withdrawals.unshift({ id: 'w-' + Date.now(), poolId: p.rawId || p.id, pair: p.pair, dex: p.dex, amount, date, note });
       document.getElementById('wd-amount').value = '';
       document.getElementById('wd-note').value = '';
       saveState();
@@ -1175,19 +1194,18 @@
     }
 
     function deleteWithdrawal(wid) {
-      const w = state.withdrawals.find(x => x.id === wid);
+      const w = state.withdrawals.find(x => String(x.id) === String(wid));
       if (w) {
-        const p = state.pools.find(x => x.id === w.poolId);
+        const p = state.pools.find(x => String(x.rawId) === String(w.poolId) || String(x.id) === String(w.poolId));
         if (p) p.fees = Math.max(0, Number((Number(p.fees || 0) - w.amount).toFixed(2)));
       }
-      state.withdrawals = state.withdrawals.filter(x => x.id !== wid);
+      state.withdrawals = state.withdrawals.filter(x => String(x.id) !== String(wid));
       saveState();
       renderPools();
       renderWithdrawals();
       showToast('Retirada removida.');
     }
 
-    // ==================== MODAL CRUD ====================
     function openPoolModal() {
       document.getElementById('modal-pool-title').textContent = 'Nova Pool';
       document.getElementById('inp-id').value = '';
@@ -1248,7 +1266,7 @@
         showToast('Pool atualizada!');
       } else {
         const nextId = state.pools.length ? Math.max(...state.pools.map(x => x.id)) + 1 : 1;
-        state.pools.push({ id: nextId, ...payload });
+        state.pools.push(normalizePool({ id: nextId, ...payload }, state.pools.length));
         showToast('Nova pool cadastrada!');
       }
       saveState();
@@ -1264,7 +1282,6 @@
       showToast('Pool #' + id + ' removida.');
     }
 
-    // ==================== RESUMO MENSAL ====================
     function renderMonthly() {
       const box = document.getElementById('monthly-summary');
       const byDex = { Uniswap: { count: 0, total: 0, fees: 0 }, Orca: { count: 0, total: 0, fees: 0 } };
@@ -1306,7 +1323,6 @@
       box.innerHTML = html;
     }
 
-    // ==================== CONTA & BACKUP ====================
     function openAuthModal() {
       updateSyncUI();
       document.getElementById('modal-auth').classList.remove('hidden');
@@ -1314,15 +1330,29 @@
     function closeAuthModal() { document.getElementById('modal-auth').classList.add('hidden'); }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ pools: state.pools }, null, 2)], { type: 'application/json' });
+      const payload = {
+        pools: state.pools,
+        withdrawals: state.withdrawals,
+        closings: state.closings,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'poolcontrol-backup.json';
       a.click();
-      showToast('Backup JSON exportado!');
+      showToast('Backup completo exportado!');
     }
 
-    // ==================== INIT ====================
+    // Fechar Drawer ou Modais com a tecla Esc
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDrawer();
+        closePoolModal();
+        closeAuthModal();
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       switchTab('pools');
