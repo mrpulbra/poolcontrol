@@ -919,18 +919,79 @@
     function getPoolMetrics(p) {
       const asset = p.asset || (p.pair.includes('ETH') ? 'ETH' : p.pair.includes('SOL') ? 'SOL' : 'BTC');
       const livePrice = state.prices[asset] || 0;
-      const inRange = livePrice >= p.min && livePrice <= p.max;
-      const pnl = (p.current - p.allocated) + (p.fees || 0);
-      const pnlPct = p.allocated > 0 ? (pnl / p.allocated) * 100 : 0;
+      const Pa = Number(p.minPrice ?? p.min) || 1;
+      const Pb = Math.max(Pa * 1.0001, Number(p.maxPrice ?? p.max) || Pa * 1.1);
+      const V0 = Number(p.allocated) || 0;
+      const pctAsset = Math.min(100, Math.max(0, Number(p.pctAsset ?? 50)));
+      const wTarget = pctAsset / 100;
 
-      let pct = 50;
-      if (p.max > p.min) {
-        if (livePrice < p.min) pct = 6;
-        else if (livePrice > p.max) pct = 94;
-        else pct = 12 + ((livePrice - p.min) / (p.max - p.min)) * 76;
+      const v3AssetWeight = (P, minP, maxP) => {
+        if (P <= minP) return 1;
+        if (P >= maxP) return 0;
+        const sp = Math.sqrt(P), sa = Math.sqrt(minP), sb = Math.sqrt(maxP);
+        const x = (1 / sp) - (1 / sb);
+        const y = sp - sa;
+        const vx = x * P;
+        return vx / (vx + y);
+      };
+
+      const inferP0 = (targetW, minP, maxP) => {
+        if (targetW >= 0.9999) return minP;
+        if (targetW <= 0.0001) return maxP;
+        let lo = minP, hi = maxP;
+        for (let i = 0; i < 64; i++) {
+          const mid = (lo + hi) / 2;
+          if (v3AssetWeight(mid, minP, maxP) > targetW) lo = mid;
+          else hi = mid;
+        }
+        return (lo + hi) / 2;
+      };
+
+      const sa = Math.sqrt(Pa), sb = Math.sqrt(Pb);
+      let P0 = Pa, x0 = 0, y0 = 0, L = 0;
+      if (pctAsset <= 0.01) {
+        P0 = Pb; y0 = V0; L = V0 / (sb - sa);
+      } else if (pctAsset >= 99.99) {
+        P0 = Number(p.unilateralP0) > 0 ? Number(p.unilateralP0) : Math.min(livePrice || Pa, Pa);
+        x0 = V0 / P0; L = x0 / ((1 / sa) - (1 / sb));
+      } else {
+        P0 = inferP0(wTarget, Pa, Pb);
+        const sp0 = Math.sqrt(P0);
+        const ux = (1 / sp0) - (1 / sb);
+        const uy = sp0 - sa;
+        L = V0 / (ux * P0 + uy);
+        x0 = L * ux; y0 = L * uy;
       }
 
-      return { livePrice, inRange, pnl, pnlPct, pct, asset };
+      let xCur = 0, yCur = 0;
+      const P = livePrice > 0 ? livePrice : P0;
+      if (P <= Pa) {
+        xCur = L * ((1 / sa) - (1 / sb));
+      } else if (P >= Pb) {
+        yCur = L * (sb - sa);
+      } else {
+        const sp = Math.sqrt(P);
+        xCur = L * ((1 / sp) - (1 / sb));
+        yCur = L * (sp - sa);
+      }
+
+      const currentValue = V0 > 0 ? (xCur * P + yCur) : Number(p.current || 0);
+      const hodlValue = V0 > 0 ? (x0 * P + y0) : V0;
+      const ilUsd = currentValue - hodlValue;
+      const ilPct = hodlValue > 0 ? (ilUsd / hodlValue) * 100 : 0;
+      const fees = Number(p.fees || 0);
+      const inRange = livePrice >= Pa && livePrice <= Pb;
+      const pnl = (currentValue + fees) - V0;
+      const pnlPct = V0 > 0 ? (pnl / V0) * 100 : 0;
+
+      let pct = 50;
+      if (Pb > Pa) {
+        if (livePrice < Pa) pct = 6;
+        else if (livePrice > Pb) pct = 94;
+        else pct = 12 + ((livePrice - Pa) / (Pb - Pa)) * 76;
+      }
+
+      return { livePrice, inRange, currentValue, hodlValue, ilUsd, ilPct, pnl, pnlPct, pct, asset, P0 };
     }
 
     function renderPools() {
@@ -940,7 +1001,7 @@
       let totalCurrent = 0, totalPnl = 0, totalFees = 0, inRangeCount = 0;
       state.pools.forEach(p => {
         const m = getPoolMetrics(p);
-        totalCurrent += Number(p.current || 0);
+        totalCurrent += m.currentValue;
         totalPnl += m.pnl;
         totalFees += Number(p.fees || 0);
         if (m.inRange) inRangeCount++;
@@ -1002,7 +1063,7 @@
           <div class="grid grid-cols-3 gap-2 pt-2 border-t" style="border-color: var(--border);">
             <div>
               <div class="text-[10px] font-medium" style="color: var(--text-dim);">Valor Atual</div>
-              <div class="text-sm font-bold tabular-nums">$${fmt(p.current)}</div>
+              <div class="text-sm font-bold tabular-nums">$${fmt(m.currentValue)}</div>
             </div>
             <div>
               <div class="text-[10px] font-medium" style="color: var(--text-dim);">P&amp;L Líquido</div>
@@ -1124,7 +1185,6 @@
       if (!p) return;
       state.selectedPoolId = id;
       const m = getPoolMetrics(p);
-      const il = p.current - p.allocated;
 
       document.getElementById('drw-pair').textContent = p.pair;
       document.getElementById('drw-sub').textContent = `#${p.id} • ${p.dex} V3 • ${p.fee || '0.30%'} • Aberta em ${p.date || '-'}`;
@@ -1137,9 +1197,28 @@
               ${m.inRange ? 'Em Range' : 'Fora do Range'}
             </span>
           </div>
-          <div class="text-3xl font-extrabold tabular-nums tracking-tight">$${fmt(p.current)}</div>
+          <div class="text-3xl font-extrabold tabular-nums tracking-tight">$${fmt(m.currentValue)}</div>
           <div class="text-xs mt-1 tabular-nums" style="color: ${m.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">
             P&L Líquido: ${m.pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(m.pnl))} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Capital Alocado</div>
+            <div class="text-base font-bold tabular-nums mt-0.5">$${fmt(p.allocated)}</div>
+          </div>
+          <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Taxas Sacadas</div>
+            <div class="text-base font-bold tabular-nums mt-0.5" style="color: var(--green);">$${fmt(p.fees)}</div>
+          </div>
+          <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Impermanent Loss</div>
+            <div class="text-base font-bold tabular-nums mt-0.5" style="color: ${m.ilUsd >= 0 ? 'var(--green)' : 'var(--red)'};">${m.ilUsd >= 0 ? '+' : '-'}$${fmt(Math.abs(m.ilUsd))}</div>
+          </div>
+          <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Valor se HODL</div>
+            <div class="text-base font-bold tabular-nums mt-0.5">$${fmt(m.hodlValue)}</div>
           </div>
         </div>
 
@@ -1322,8 +1401,9 @@
       const byDex = { Uniswap: { count: 0, total: 0, fees: 0 }, Orca: { count: 0, total: 0, fees: 0 } };
       state.pools.forEach(p => {
         if (!byDex[p.dex]) byDex[p.dex] = { count: 0, total: 0, fees: 0 };
+        const m = getPoolMetrics(p);
         byDex[p.dex].count++;
-        byDex[p.dex].total += Number(p.current || 0);
+        byDex[p.dex].total += m.currentValue;
         byDex[p.dex].fees += Number(p.fees || 0);
       });
       let html = Object.entries(byDex).map(([dex, d]) => `
