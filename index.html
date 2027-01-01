@@ -516,6 +516,95 @@
     .bar-fill.pos { background: var(--green); }
     .bar-fill.neg { background: var(--red); }
 
+    /* Novos modos de visualização (Pizza, Linha, Horizontal) */
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .chart-switch {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .chart-switch button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chart-switch button:hover { color: var(--text); }
+    .chart-switch button.active {
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+    .pie-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      min-height: 150px;
+      padding: 8px 0;
+    }
+    .pie-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .pie-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pie-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .hbar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 6px 0;
+    }
+    .hbar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hbar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .hbar-track {
+      height: 10px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hbar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
     .dex-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -904,9 +993,35 @@
         <div class="dex-grid" id="dex-breakdown"></div>
 
         <div class="panel" style="margin-bottom:16px;">
-          <div class="panel-title">Evolução Mensal (Lucro vs Prejuízo)</div>
-          <div class="panel-sub">Verde = mês positivo • Vermelho = mês negativo</div>
-          <div class="bar-chart" id="closings-chart"></div>
+          <div class="chart-toolbar">
+            <div>
+              <div class="panel-title">Evolução Mensal (Lucro vs Prejuízo)</div>
+              <div class="panel-sub" style="margin-bottom:0;">Verde = mês positivo • Vermelho = mês negativo</div>
+            </div>
+            <div class="chart-switch" id="pnl-chart-switch">
+              <button class="active" data-t="bar" onclick="setChartType('pnl','bar')">Barra</button>
+              <button data-t="pie" onclick="setChartType('pnl','pie')">Pizza</button>
+              <button data-t="line" onclick="setChartType('pnl','line')">Linha</button>
+              <button data-t="hbar" onclick="setChartType('pnl','hbar')">Horizontal</button>
+            </div>
+          </div>
+          <div id="closings-chart"></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="chart-toolbar">
+            <div>
+              <div class="panel-title">Ganho de Taxas por Mês</div>
+              <div class="panel-sub" style="margin-bottom:0;">Total de taxas coletadas em cada mês</div>
+            </div>
+            <div class="chart-switch" id="fees-chart-switch">
+              <button class="active" data-t="bar" onclick="setChartType('fees','bar')">Barra</button>
+              <button data-t="pie" onclick="setChartType('fees','pie')">Pizza</button>
+              <button data-t="line" onclick="setChartType('fees','line')">Linha</button>
+              <button data-t="hbar" onclick="setChartType('fees','hbar')">Horizontal</button>
+            </div>
+          </div>
+          <div id="fees-chart"></div>
         </div>
 
         <div class="controls-row">
@@ -1129,6 +1244,8 @@
     let closingFilter = 'all';
     let yieldMonthFilter = 'all';
     let yieldPoolFilter = 'all';
+    let pnlChartType = 'bar';
+    let feesChartType = 'bar';
     let activeDrawerId = null;
     let currentUser = null;
     let wsSocket = null;
@@ -1614,18 +1731,40 @@
       }).join('');
 
       const sorted = closings.slice().sort((a, b) => (a.month || '').localeCompare(b.month || ''));
-      const maxAbs = Math.max(...sorted.map((c) => Math.abs(Number(c.netResult) || 0)), 1);
-      document.getElementById('closings-chart').innerHTML = sorted.length ? sorted.map((c) => {
-        const net = Number(c.netResult) || 0;
-        const h = Math.max(8, (Math.abs(net) / maxAbs) * 105);
-        return `
-          <div class="bar-col">
-            <span class="mono ${net >= 0 ? 'text-green' : 'text-red'}" style="font-size:10px;">${fmtSigned(net)}</span>
-            <div class="bar-fill ${net >= 0 ? 'pos' : 'neg'}" style="height:${h}px;"></div>
-            <span class="text-dim mono" style="font-size:10.5px;">${c.month}</span>
-          </div>
-        `;
-      }).join('') : `<p class="text-dim">Registre seu primeiro fechamento para ver o gráfico.</p>`;
+      renderGenericChart(
+        'closings-chart',
+        sorted.map((c) => ({ label: c.month, value: Number(c.netResult) || 0 })),
+        pnlChartType,
+        false,
+        'Registre seu primeiro fechamento para ver o gráfico.'
+      );
+
+      // Agrupa taxas por mês (fechamentos + retiradas)
+      const feesByMonth = {};
+      sorted.forEach((c) => {
+        if (!c.month) return;
+        feesByMonth[c.month] = Math.max(feesByMonth[c.month] || 0, Number(c.fees) || 0);
+      });
+      withdrawals.forEach((w) => {
+        const ym = w.refMonth || (w.date ? w.date.slice(0, 7) : '');
+        if (!ym) return;
+        if (feesByMonth[ym] === undefined) feesByMonth[ym] = 0;
+      });
+      const feeMonths = Object.keys(feesByMonth).sort();
+      const feeSeries = feeMonths.map((m) => {
+        const wSum = withdrawals
+          .filter((w) => (w.refMonth || (w.date ? w.date.slice(0, 7) : '')) === m)
+          .reduce((s, w) => s + (Number(w.amount) || 0), 0);
+        const val = Math.max(feesByMonth[m] || 0, wSum);
+        return { label: m, value: val };
+      });
+      renderGenericChart(
+        'fees-chart',
+        feeSeries,
+        feesChartType,
+        true,
+        'Registre uma retirada ou fechamento para ver o gráfico de taxas.'
+      );
 
       const mSel = document.getElementById('closing-month-select');
       const prevM = mSel.value || 'all';
@@ -1670,6 +1809,122 @@
     }
 
     function renderAll() { renderTicker(); renderPools(); renderWithdrawals(); renderClosings(); }
+
+    /* RENDERIZADOR DE GRÁFICOS (BARRA, PIZZA, LINHA, HORIZONTAL) */
+    const PIE_COLORS = ['#10b981', '#7c5cff', '#38bdf8', '#f59e0b', '#f43f5e', '#a855f7', '#14b8a6', '#fb7185'];
+
+    function setChartType(which, type) {
+      if (which === 'pnl') pnlChartType = type;
+      if (which === 'fees') feesChartType = type;
+      const groupId = which === 'pnl' ? 'pnl-chart-switch' : 'fees-chart-switch';
+      document.querySelectorAll(`#${groupId} button`).forEach((b) => b.classList.toggle('active', b.dataset.t === type));
+      renderClosings();
+    }
+
+    function renderGenericChart(elId, series, type, forceGreen, emptyMsg) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (!series.length) {
+        el.innerHTML = `<p class="text-dim">${emptyMsg}</p>`;
+        return;
+      }
+
+      if (type === 'bar') {
+        const maxAbs = Math.max(...series.map((d) => Math.abs(d.value)), 1);
+        el.innerHTML = `<div class="bar-chart">` + series.map((d) => {
+          const isPos = forceGreen || d.value >= 0;
+          const h = Math.max(8, (Math.abs(d.value) / maxAbs) * 105);
+          return `
+            <div class="bar-col">
+              <span class="mono ${isPos ? 'text-green' : 'text-red'}" style="font-size:10px;">${fmtSigned(d.value)}</span>
+              <div class="bar-fill ${isPos ? 'pos' : 'neg'}" style="height:${h}px;"></div>
+              <span class="text-dim mono" style="font-size:10.5px;">${d.label}</span>
+            </div>
+          `;
+        }).join('') + `</div>`;
+        return;
+      }
+
+      if (type === 'pie') {
+        const total = series.reduce((s, d) => s + Math.abs(d.value), 0) || 1;
+        let acc = 0;
+        const stops = series.map((d, i) => {
+          const pct = (Math.abs(d.value) / total) * 100;
+          const start = acc;
+          acc += pct;
+          const color = forceGreen ? PIE_COLORS[i % PIE_COLORS.length] : (d.value >= 0 ? '#10b981' : '#f43f5e');
+          return `${color} ${start.toFixed(2)}% ${acc.toFixed(2)}%`;
+        }).join(', ');
+        const legend = series.map((d, i) => {
+          const pct = (Math.abs(d.value) / total) * 100;
+          const color = forceGreen ? PIE_COLORS[i % PIE_COLORS.length] : (d.value >= 0 ? '#10b981' : '#f43f5e');
+          return `
+            <div class="pie-legend-item">
+              <span class="pie-dot" style="background:${color};"></span>
+              <span class="mono text-muted">${d.label}</span>
+              <strong class="mono">${fmtSigned(d.value)}</strong>
+              <span class="text-dim mono">(${pct.toFixed(1)}%)</span>
+            </div>
+          `;
+        }).join('');
+        el.innerHTML = `
+          <div class="pie-wrap">
+            <div style="width:136px;height:136px;border-radius:50%;background:conic-gradient(${stops});display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <div style="width:74px;height:74px;border-radius:50%;background:var(--card);"></div>
+            </div>
+            <div class="pie-legend">${legend}</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (type === 'line') {
+        const w = 520, h = 150, padX = 36, padY = 24;
+        const vals = series.map((d) => d.value);
+        const minV = Math.min(...vals);
+        const maxV = Math.max(...vals);
+        const span = maxV - minV || 1;
+        const stepX = series.length > 1 ? (w - padX * 2) / (series.length - 1) : 0;
+        const pts = series.map((d, i) => {
+          const x = series.length > 1 ? padX + i * stepX : w / 2;
+          const y = h - padY - ((d.value - minV) / span) * (h - padY * 2);
+          return { x, y, ...d };
+        });
+        const stroke = forceGreen ? '#10b981' : '#7c5cff';
+        const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const nodes = pts.map((p) => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${forceGreen || p.value >= 0 ? '#10b981' : '#f43f5e'}" />
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="10" font-family="JetBrains Mono, monospace">${fmtSigned(p.value)}</text>
+          <text x="${p.x.toFixed(1)}" y="${h - 4}" text-anchor="middle" fill="var(--text-dim)" font-size="10" font-family="JetBrains Mono, monospace">${p.label}</text>
+        `).join('');
+        el.innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:175px;display:block;">
+            ${series.length > 1 ? `<polyline fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${poly}" />` : ''}
+            ${nodes}
+          </svg>
+        `;
+        return;
+      }
+
+      if (type === 'hbar') {
+        const maxAbs = Math.max(...series.map((d) => Math.abs(d.value)), 1);
+        el.innerHTML = `<div class="hbar-list">` + series.map((d) => {
+          const isPos = forceGreen || d.value >= 0;
+          const pct = Math.max(4, (Math.abs(d.value) / maxAbs) * 100);
+          return `
+            <div class="hbar-item">
+              <div class="hbar-meta">
+                <span class="mono text-muted">${d.label}</span>
+                <strong class="mono ${isPos ? 'text-green' : 'text-red'}">${fmtSigned(d.value)}</strong>
+              </div>
+              <div class="hbar-track">
+                <div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${isPos ? 'var(--green)' : 'var(--red)'};"></div>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+    }
 
     /* AÇÕES & MODAIS */
     function switchTab(tab) {
@@ -1925,7 +2180,7 @@
     });
 
     Object.assign(window, {
-      switchTab, setPoolFilter, setClosingFilter, toggleTheme, togglePrivacy,
+      switchTab, setPoolFilter, setClosingFilter, setChartType, toggleTheme, togglePrivacy,
       fetchPrices, openDrawer, closeDrawer, openModal, closeModal,
       openAuthModal, handleSignIn, handleSignUp, handleSignOut, loadFromCloud,
       openPoolModal, savePool, deletePool, updateWithdrawPreview, addWithdrawal, editWithdrawal, cancelEditWithdrawal, deleteWithdrawal,
