@@ -249,6 +249,9 @@
       <button onclick="switchTab('pools')" data-tab="pools" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
         <span>📊</span> Minhas Pools
       </button>
+      <button onclick="switchTab('withdrawals')" data-tab="withdrawals" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+        <span>💸</span> Ganhos / Retiradas
+      </button>
       <button onclick="switchTab('monthly')" data-tab="monthly" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
         <span>📅</span> Fechamento Mensal
       </button>
@@ -294,7 +297,7 @@
         <div class="brand-logo">P</div>
         <div>
           <h1 class="font-bold text-base leading-tight">PoolControl</h1>
-          <p class="text-[11px]" style="color: var(--text-dim);">17 pools monitoradas</p>
+          <p class="text-[11px]" style="color: var(--text-dim);">19 pools monitoradas</p>
         </div>
       </div>
 
@@ -365,6 +368,58 @@
       <div id="pools-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
+    <!-- ==================== ABA: GANHOS / RETIRADAS ==================== -->
+    <section id="tab-withdrawals" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div class="rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Total de Ganhos Sacados</div>
+          <div id="wd-total-kpi" class="text-2xl font-bold tabular-nums" style="color: var(--green);">$0.00</div>
+        </div>
+        <div class="rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Registros de Retirada</div>
+          <div id="wd-count-kpi" class="text-2xl font-bold tabular-nums">0</div>
+        </div>
+        <div class="rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
+          <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Média por Retirada</div>
+          <div id="wd-avg-kpi" class="text-2xl font-bold tabular-nums">$0.00</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="rounded-2xl p-5 border h-fit" style="background: var(--card); border-color: var(--border);">
+          <h2 class="text-base font-bold mb-1">Registrar Retirada</h2>
+          <p class="text-xs mb-4" style="color: var(--text-muted);">O valor será somado automaticamente nas taxas da pool escolhida.</p>
+          <form onsubmit="addWithdrawalForm(event)" class="flex flex-col gap-3">
+            <div>
+              <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Pool</label>
+              <select id="wd-pool" required class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Valor ($)</label>
+                <input id="wd-amount" type="number" step="0.01" min="0.01" required placeholder="25.00" class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Data</label>
+                <input id="wd-date" type="date" required class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium mb-1" style="color: var(--text-muted);">Observação (opcional)</label>
+              <input id="wd-note" type="text" placeholder="Ex: Coleta semanal" class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold text-white mt-1" style="background: var(--green);">+ Registrar Ganho</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 rounded-2xl p-5 border" style="background: var(--card); border-color: var(--border);">
+          <h2 class="text-base font-bold mb-1">Histórico de Retiradas</h2>
+          <p class="text-xs mb-4" style="color: var(--text-muted);">Todas as coletas e saques de taxas registrados.</p>
+          <div id="withdrawals-list" class="flex flex-col gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== ABA: FECHAMENTO MENSAL ==================== -->
     <section id="tab-monthly" class="hidden">
       <div class="rounded-2xl p-6 border" style="background: var(--card); border-color: var(--border);">
@@ -379,6 +434,9 @@
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t flex items-center justify-around py-2.5 px-4" style="background: var(--bg-sidebar); border-color: var(--border);">
     <button onclick="switchTab('pools')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--accent);">
       <span class="text-base">📊</span> Pools
+    </button>
+    <button onclick="switchTab('withdrawals')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
+      <span class="text-base">💸</span> Ganhos
     </button>
     <button onclick="openPoolModal()" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" style="color: var(--text-muted);">
       <span class="text-base">➕</span> Nova
@@ -490,7 +548,7 @@
 
   <script>
     // =========================================================================
-    // DADOS INICIAIS — 17 POOLS (UNISWAP & ORCA)
+    // DADOS INICIAIS — 19 POOLS (UNISWAP & ORCA)
     // =========================================================================
     const DEFAULT_POOLS = [
       { id: 1, pair: 'WBTC/USDC', dex: 'Uniswap', fee: '0.30%', date: '21/11/2025', min: 73045.7, max: 144756, allocated: 600, current: 536.58, fees: 42.10, asset: 'BTC' },
@@ -509,18 +567,21 @@
       { id: 14, pair: 'SOL/USDC', dex: 'Orca', fee: '0.04%', date: '20/10/2026', min: 90.006, max: 150.97, allocated: 290, current: 265.86, fees: 17.10, asset: 'SOL' },
       { id: 15, pair: 'SOL/USDC', dex: 'Orca', fee: '0.04%', date: '22/10/2026', min: 70.014, max: 150.18, allocated: 548, current: 344.65, fees: 33.40, asset: 'SOL' },
       { id: 16, pair: 'cbBTC/USDC', dex: 'Uniswap', fee: '0.05%', date: '18/09/2026', min: 78000, max: 85000, allocated: 536, current: 548.20, fees: 41.00, asset: 'BTC' },
-      { id: 17, pair: 'WBTC/USDC', dex: 'Uniswap', fee: '0.30%', date: '29/09/2026', min: 70041.5, max: 100391, allocated: 1490, current: 1519.32, fees: 94.70, asset: 'BTC' }
+      { id: 17, pair: 'WBTC/USDC', dex: 'Uniswap', fee: '0.30%', date: '29/09/2026', min: 70041.5, max: 100391, allocated: 1490, current: 1519.32, fees: 94.70, asset: 'BTC' },
+      { id: 18, pair: 'SOL/USDC', dex: 'Orca', fee: '0.04%', date: '31/12/2026', min: 80.02, max: 99.99, allocated: 96.59, current: 67.33, fees: 0, asset: 'SOL' },
+      { id: 19, pair: 'WBTC/USDC', dex: 'Uniswap', fee: '0.05%', date: '05/11/2026', min: 68243.9, max: 79605.3, allocated: 70.60, current: 70.60, fees: 0, asset: 'BTC' }
     ];
 
     let state = {
       pools: [],
+      withdrawals: [],
       prices: { BTC: 84250, ETH: 2480, SOL: 112.40 },
       filter: 'all',
       mode: 'dark',
       selectedPoolId: null
     };
 
-    const STORAGE_KEY = 'poolcontrol_modelo_c_v1';
+    const STORAGE_KEY = 'poolcontrol_modelo_c_v2';
 
     function loadState() {
       try {
@@ -528,19 +589,22 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           state.pools = Array.isArray(parsed.pools) && parsed.pools.length ? parsed.pools : [...DEFAULT_POOLS];
+          state.withdrawals = Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [];
           state.mode = parsed.mode === 'light' ? 'light' : 'dark';
         } else {
           state.pools = [...DEFAULT_POOLS];
+          state.withdrawals = [];
         }
       } catch (e) {
         state.pools = [...DEFAULT_POOLS];
+        state.withdrawals = [];
       }
       applyTheme();
     }
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ pools: state.pools, mode: state.mode }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ pools: state.pools, withdrawals: state.withdrawals, mode: state.mode }));
       } catch (e) {}
     }
 
@@ -602,12 +666,14 @@
     // ==================== NAVEGAÇÃO ====================
     function switchTab(tab) {
       document.getElementById('tab-pools').classList.toggle('hidden', tab !== 'pools');
+      document.getElementById('tab-withdrawals').classList.toggle('hidden', tab !== 'withdrawals');
       document.getElementById('tab-monthly').classList.toggle('hidden', tab !== 'monthly');
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.style.background = active ? 'var(--accent-soft)' : 'transparent';
         btn.style.color = active ? 'var(--accent)' : 'var(--text-muted)';
       });
+      if (tab === 'withdrawals') renderWithdrawals();
       if (tab === 'monthly') renderMonthly();
     }
 
@@ -806,10 +872,90 @@
       const p = state.pools.find(x => x.id === id);
       if (!p) return;
       p.fees = Number((Number(p.fees || 0) + 10).toFixed(2));
+      state.withdrawals.unshift({
+        id: Date.now(),
+        poolId: p.id,
+        pair: p.pair,
+        dex: p.dex,
+        amount: 10,
+        date: new Date().toISOString().split('T')[0],
+        note: 'Coleta rápida'
+      });
       saveState();
       renderPools();
       openDrawer(id);
       showToast('+$10.00 em taxas adicionado à pool #' + id);
+    }
+
+    // ==================== GANHOS / RETIRADAS ====================
+    function renderWithdrawals() {
+      const select = document.getElementById('wd-pool');
+      const dateInput = document.getElementById('wd-date');
+      if (select) {
+        select.innerHTML = state.pools.map(p => `<option value="${p.id}">#${p.id} ${p.pair} (${p.dex})</option>`).join('');
+      }
+      if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+
+      const list = document.getElementById('withdrawals-list');
+      const totalFeesFromPools = state.pools.reduce((acc, p) => acc + Number(p.fees || 0), 0);
+      const count = state.withdrawals.length;
+      const totalLog = state.withdrawals.reduce((acc, w) => acc + Number(w.amount || 0), 0);
+
+      document.getElementById('wd-total-kpi').textContent = '$' + fmt(totalFeesFromPools);
+      document.getElementById('wd-count-kpi').textContent = count;
+      document.getElementById('wd-avg-kpi').textContent = '$' + fmt(count ? totalLog / count : 0);
+
+      if (!count) {
+        list.innerHTML = `<div class="text-center py-10 text-sm" style="color: var(--text-muted);">Nenhuma retirada registrada ainda. Use o formulário ao lado ou o botão "+ Sacar Taxa" em qualquer pool.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.withdrawals.map(w => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+          <div>
+            <div class="text-sm font-bold">#${w.poolId} ${w.pair} <span class="text-xs font-normal" style="color: var(--text-dim);">• ${w.dex}</span></div>
+            <div class="text-xs" style="color: var(--text-muted);">${w.date}${w.note ? ' • ' + w.note : ''}</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-bold tabular-nums" style="color: var(--green);">+$${fmt(w.amount)}</span>
+            <button onclick="deleteWithdrawal(${w.id})" title="Remover" class="text-xs px-2 py-1 rounded-lg border" style="border-color: var(--red-border); color: var(--red);">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addWithdrawalForm(e) {
+      e.preventDefault();
+      const poolId = Number(document.getElementById('wd-pool').value);
+      const amount = parseFloat(document.getElementById('wd-amount').value);
+      const date = document.getElementById('wd-date').value;
+      const note = document.getElementById('wd-note').value.trim();
+      const p = state.pools.find(x => x.id === poolId);
+      if (!p || isNaN(amount) || amount <= 0) return;
+
+      p.fees = Number((Number(p.fees || 0) + amount).toFixed(2));
+      state.withdrawals.unshift({ id: Date.now(), poolId: p.id, pair: p.pair, dex: p.dex, amount, date, note });
+      document.getElementById('wd-amount').value = '';
+      document.getElementById('wd-note').value = '';
+      saveState();
+      renderPools();
+      renderWithdrawals();
+      showToast(`Retirada de $${fmt(amount)} registrada na pool #${poolId}!`);
+    }
+
+    function deleteWithdrawal(wid) {
+      const w = state.withdrawals.find(x => x.id === wid);
+      if (w) {
+        const p = state.pools.find(x => x.id === w.poolId);
+        if (p) p.fees = Math.max(0, Number((Number(p.fees || 0) - w.amount).toFixed(2)));
+      }
+      state.withdrawals = state.withdrawals.filter(x => x.id !== wid);
+      saveState();
+      renderPools();
+      renderWithdrawals();
+      showToast('Retirada removida.');
     }
 
     // ==================== MODAL CRUD ====================
