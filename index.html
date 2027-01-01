@@ -533,13 +533,32 @@
   <div id="modal-auth" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
     <div class="w-full max-w-sm rounded-2xl p-6 border shadow-2xl" style="background: var(--bg-sidebar); border-color: var(--border-strong);">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-bold">Sincronização Supabase</h3>
+        <h3 class="text-base font-bold">Conta Supabase &amp; Nuvem</h3>
         <button onclick="closeAuthModal()" class="text-sm opacity-70 hover:opacity-100">✕</button>
       </div>
-      <p class="text-xs mb-4" style="color: var(--text-muted);">Seus dados já ficam salvos automaticamente neste navegador. Faça backup em JSON quando desejar.</p>
-      <div class="flex flex-col gap-2">
-        <button onclick="exportBackup(); closeAuthModal();" class="w-full py-2.5 rounded-xl text-sm font-semibold text-white" style="background: var(--accent);">Exportar Backup JSON</button>
-        <button onclick="closeAuthModal()" class="w-full py-2.5 rounded-xl text-sm font-medium border" style="border-color: var(--border); color: var(--text-muted);">Fechar</button>
+      <div class="rounded-xl p-3 mb-4 border text-xs flex flex-col gap-1" style="background: var(--surface); border-color: var(--border);">
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Status:</span><strong id="modal-sync-status">Desconectado</strong></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Conta:</span><span id="modal-sync-email" class="truncate ml-2" style="color: var(--text-dim);">Local</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Dados:</span><strong id="modal-sync-stats">0 pools • 0 saques • 0 fech.</strong></div>
+      </div>
+
+      <div id="auth-form-out" class="flex flex-col gap-2.5 mb-3">
+        <input id="auth-email" type="email" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+        <input id="auth-password" type="password" placeholder="Senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') handleSupabaseSignIn()" class="w-full px-3 py-2 rounded-xl text-sm border outline-none" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="handleSupabaseSignIn()" id="btn-auth-in" class="py-2.5 rounded-xl text-xs font-semibold text-white" style="background: var(--accent);">Entrar</button>
+          <button onclick="handleSupabaseSignUp()" id="btn-auth-up" class="py-2.5 rounded-xl text-xs font-semibold border" style="border-color: var(--border); color: var(--text);">Criar Conta</button>
+        </div>
+      </div>
+
+      <div id="auth-form-in" class="hidden grid grid-cols-2 gap-2 mb-3">
+        <button onclick="loadFromSupabase(true)" class="py-2.5 rounded-xl text-xs font-semibold text-white" style="background: var(--green);">↻ Sincronizar</button>
+        <button onclick="handleSupabaseSignOut()" class="py-2.5 rounded-xl text-xs font-semibold border" style="border-color: var(--red-border); color: var(--red);">Sair</button>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-3 border-t" style="border-color: var(--border);">
+        <button onclick="exportBackup(); closeAuthModal();" class="w-full py-2 rounded-xl text-xs font-medium border" style="border-color: var(--border); color: var(--text-muted);">Exportar Backup JSON</button>
+        <button onclick="closeAuthModal()" class="w-full py-2 rounded-xl text-xs font-medium" style="color: var(--text-dim);">Fechar</button>
       </div>
     </div>
   </div>
@@ -547,6 +566,16 @@
   <div id="toast"></div>
 
   <script>
+    // =========================================================================
+    // CONEXÃO SUPABASE REAL (MESMA TABELA DO SEU ORIGINAL.HTML)
+    // =========================================================================
+    const SUPABASE_URL = 'https://iqbfzbzevvrtkyvcplwg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_dykMqXld80lO6hM74whk0Q_iovApIgt';
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    let currentUser = null;
+    let isRemoteSyncing = false;
+    let saveTimer = null;
+
     // =========================================================================
     // DADOS INICIAIS — 19 POOLS (UNISWAP & ORCA)
     // =========================================================================
@@ -575,37 +604,237 @@
     let state = {
       pools: [],
       withdrawals: [],
+      closings: [],
+      nextPoolNumber: 20,
       prices: { BTC: 84250, ETH: 2480, SOL: 112.40 },
       filter: 'all',
       mode: 'dark',
       selectedPoolId: null
     };
 
-    const STORAGE_KEY = 'poolcontrol_modelo_c_v2';
+    const STORAGE_KEY = 'poolcontrol_state_v11';
+
+    function normalizePool(p, idx) {
+      const pair = p.pair || 'WBTC/USDC';
+      const min = Number(p.minPrice ?? p.min ?? 0);
+      const max = Number(p.maxPrice ?? p.max ?? 0);
+      const allocated = Number(p.allocated ?? 0);
+      const current = Number(p.current ?? allocated);
+      const fee = p.feeTier || p.fee || '0.05%';
+      const date = p.openDate || p.date || '';
+      const id = p.poolNumber ?? p.id ?? (idx + 1);
+      const rawId = p.id || ('pool-' + id);
+      const asset = p.asset || (pair.includes('ETH') ? 'ETH' : pair.includes('SOL') ? 'SOL' : 'BTC');
+      return {
+        ...p,
+        id: Number(id) || (idx + 1),
+        rawId: String(rawId),
+        poolNumber: Number(p.poolNumber ?? id) || (idx + 1),
+        pair,
+        dex: p.dex || (pair.includes('SOL') ? 'Orca' : 'Uniswap'),
+        fee,
+        feeTier: fee,
+        date,
+        openDate: date,
+        min,
+        minPrice: min,
+        max,
+        maxPrice: max,
+        allocated,
+        current,
+        fees: Number(p.fees ?? 0),
+        asset
+      };
+    }
+
+    function applyCloudData(data) {
+      if (!data || !Array.isArray(data.pools)) return;
+      isRemoteSyncing = true;
+      state.pools = data.pools.map((p, i) => normalizePool(p, i));
+      state.withdrawals = Array.isArray(data.withdrawals) ? data.withdrawals.map(w => ({
+        ...w,
+        id: w.id || ('w-' + Date.now()),
+        poolId: w.poolId,
+        amount: Number(w.amount || 0),
+        date: w.date || '',
+        refMonth: w.refMonth || (w.date ? String(w.date).slice(0, 7) : ''),
+        note: w.note || ''
+      })) : [];
+      state.closings = Array.isArray(data.closings) ? data.closings : [];
+      state.nextPoolNumber = Number(data.nextPoolNumber) || (state.pools.length + 1);
+
+      // Soma retiradas vinculadas por rawId ou id numérico
+      state.pools.forEach(p => {
+        const linked = state.withdrawals.filter(w => String(w.poolId) === p.rawId || String(w.poolId) === String(p.id));
+        if (linked.length) {
+          p.fees = Number(linked.reduce((s, w) => s + Number(w.amount || 0), 0).toFixed(2));
+        }
+      });
+
+      isRemoteSyncing = false;
+      saveState(false);
+      renderPools();
+      renderWithdrawals();
+      renderMonthly();
+      updateSyncUI();
+    }
 
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          state.pools = Array.isArray(parsed.pools) && parsed.pools.length ? parsed.pools : [...DEFAULT_POOLS];
+          state.pools = Array.isArray(parsed.pools) && parsed.pools.length
+            ? parsed.pools.map((p, i) => normalizePool(p, i))
+            : DEFAULT_POOLS.map((p, i) => normalizePool(p, i));
           state.withdrawals = Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [];
+          state.closings = Array.isArray(parsed.closings) ? parsed.closings : [];
+          state.nextPoolNumber = Number(parsed.nextPoolNumber) || (state.pools.length + 1);
           state.mode = parsed.mode === 'light' ? 'light' : 'dark';
         } else {
-          state.pools = [...DEFAULT_POOLS];
+          state.pools = DEFAULT_POOLS.map((p, i) => normalizePool(p, i));
           state.withdrawals = [];
+          state.closings = [];
         }
       } catch (e) {
-        state.pools = [...DEFAULT_POOLS];
+        state.pools = DEFAULT_POOLS.map((p, i) => normalizePool(p, i));
         state.withdrawals = [];
+        state.closings = [];
       }
       applyTheme();
     }
 
-    function saveState() {
+    function saveState(syncCloud = true) {
+      const payload = {
+        pools: state.pools,
+        withdrawals: state.withdrawals,
+        closings: state.closings,
+        nextPoolNumber: state.nextPoolNumber,
+        mode: state.mode,
+        updatedAt: Date.now()
+      };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ pools: state.pools, withdrawals: state.withdrawals, mode: state.mode }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {}
+
+      if (syncCloud && sb && currentUser && !isRemoteSyncing) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => saveToSupabase(payload), 450);
+      }
+    }
+
+    async function saveToSupabase(payload) {
+      if (!sb || !currentUser) return;
+      try {
+        const { error } = await sb
+          .from('poolcontrol_state')
+          .upsert({ user_id: currentUser.id, data: payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if (error) console.error('Supabase save error:', error);
+      } catch (e) {
+        console.error('Supabase save exception:', e);
+      }
+    }
+
+    async function loadFromSupabase(notify = false) {
+      if (!sb || !currentUser) return;
+      try {
+        const { data: row, error } = await sb
+          .from('poolcontrol_state')
+          .select('data')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+
+        if (error) {
+          if (notify) showToast('Erro ao carregar dados do Supabase.', 'error');
+          return;
+        }
+        if (row && row.data && Array.isArray(row.data.pools) && row.data.pools.length) {
+          applyCloudData(row.data);
+          if (notify) showToast(`Sincronizado: ${state.pools.length} pools carregadas!`);
+        } else if (notify) {
+          showToast('Nenhum dado na nuvem ainda para esta conta.');
+        }
+      } catch (e) {
+        if (notify) showToast('Falha ao conectar no Supabase.');
+      }
+    }
+
+    function updateSyncUI() {
+      const dot = document.getElementById('sync-dot');
+      const lbl = document.getElementById('sync-label');
+      const st = document.getElementById('modal-sync-status');
+      const em = document.getElementById('modal-sync-email');
+      const stats = document.getElementById('modal-sync-stats');
+      const fOut = document.getElementById('auth-form-out');
+      const fIn = document.getElementById('auth-form-in');
+
+      if (stats) stats.textContent = `${state.pools.length} pools • ${state.withdrawals.length} saques • ${state.closings.length} fech.`;
+      if (currentUser) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (lbl) lbl.textContent = 'Supabase Ativo';
+        if (st) st.textContent = 'Conectado';
+        if (em) em.textContent = currentUser.email || currentUser.id;
+        if (fOut) fOut.classList.add('hidden');
+        if (fIn) fIn.classList.remove('hidden');
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        if (lbl) lbl.textContent = 'Entrar p/ Nuvem';
+        if (st) st.textContent = 'Desconectado';
+        if (em) em.textContent = 'Salvo apenas localmente';
+        if (fOut) fOut.classList.remove('hidden');
+        if (fIn) fIn.classList.add('hidden');
+      }
+    }
+
+    async function initSupabase() {
+      if (!sb) return;
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        currentUser = session?.user || null;
+        updateSyncUI();
+        if (currentUser) await loadFromSupabase(false);
+        sb.auth.onAuthStateChange(async (_evt, s) => {
+          currentUser = s?.user || null;
+          updateSyncUI();
+          if (currentUser) await loadFromSupabase(false);
+        });
+      } catch (e) {
+        updateSyncUI();
+      }
+    }
+
+    async function handleSupabaseSignIn() {
+      if (!sb) return showToast('Supabase não carregado.');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!email || !password) return showToast('Preencha e-mail e senha.');
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return showToast('E-mail ou senha incorretos.');
+      currentUser = data.user;
+      updateSyncUI();
+      await loadFromSupabase(true);
+      closeAuthModal();
+    }
+
+    async function handleSupabaseSignUp() {
+      if (!sb) return showToast('Supabase não carregado.');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!email || password.length < 6) return showToast('Use e-mail válido e senha com mín. 6 dígitos.');
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return showToast(error.message);
+      currentUser = data.user;
+      updateSyncUI();
+      await loadFromSupabase(true);
+      closeAuthModal();
+    }
+
+    async function handleSupabaseSignOut() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      currentUser = null;
+      updateSyncUI();
+      showToast('Você saiu da conta.');
     }
 
     function fmt(n) {
@@ -1045,7 +1274,7 @@
         byDex[p.dex].total += Number(p.current || 0);
         byDex[p.dex].fees += Number(p.fees || 0);
       });
-      box.innerHTML = Object.entries(byDex).map(([dex, d]) => `
+      let html = Object.entries(byDex).map(([dex, d]) => `
         <div class="rounded-2xl p-5 border" style="background: var(--surface); border-color: var(--border);">
           <div class="flex justify-between items-center mb-3">
             <span class="font-bold text-base">${dex}</span>
@@ -1055,10 +1284,33 @@
           <div class="text-sm flex justify-between"><span style="color: var(--text-muted);">Taxas Sacadas</span><strong class="tabular-nums" style="color: var(--green);">$${fmt(d.fees)}</strong></div>
         </div>
       `).join('');
+
+      if (state.closings && state.closings.length) {
+        html += `<div class="sm:col-span-2 mt-2"><h3 class="text-sm font-bold mb-3">Fechamentos Mensais Salvos (${state.closings.length})</h3><div class="flex flex-col gap-2">` +
+          state.closings.slice().reverse().map(c => {
+            const net = Number(c.netResult || 0);
+            return `
+              <div class="flex items-center justify-between p-3.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+                <div>
+                  <div class="text-sm font-bold">${c.month || '-'}</div>
+                  <div class="text-xs" style="color: var(--text-muted);">${c.note || 'Sem observação'}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-sm font-bold tabular-nums" style="color: ${net >= 0 ? 'var(--green)' : 'var(--red)'};">${net >= 0 ? '+' : '-'}$${fmt(Math.abs(net))}</div>
+                  <div class="text-[11px] tabular-nums" style="color: var(--text-dim);">Taxas: $${fmt(c.fees || 0)}</div>
+                </div>
+              </div>
+            `;
+          }).join('') + `</div></div>`;
+      }
+      box.innerHTML = html;
     }
 
     // ==================== CONTA & BACKUP ====================
-    function openAuthModal() { document.getElementById('modal-auth').classList.remove('hidden'); }
+    function openAuthModal() {
+      updateSyncUI();
+      document.getElementById('modal-auth').classList.remove('hidden');
+    }
     function closeAuthModal() { document.getElementById('modal-auth').classList.add('hidden'); }
 
     function exportBackup() {
@@ -1077,6 +1329,7 @@
       setFilter('all');
       updatePriceUI();
       fetchLivePrices();
+      initSupabase();
     });
   </script>
 </body>
