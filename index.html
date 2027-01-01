@@ -421,8 +421,8 @@
     <!-- ==================== ABA: FECHAMENTO MENSAL ==================== -->
     <section id="tab-monthly" class="hidden">
       <div class="rounded-2xl p-6 border" style="background: var(--card); border-color: var(--border);">
-        <h2 class="text-lg font-bold mb-1">Resumo de Saques e Taxas por DEX</h2>
-        <p class="text-xs mb-5" style="color: var(--text-muted);">Consolidado automático com base nos valores cadastrados em cada pool.</p>
+        <h2 class="text-lg font-bold mb-1">Fechamento Mensal &amp; Resumo por DEX</h2>
+        <p class="text-xs mb-5" style="color: var(--text-muted);">Consolidado completo com ganhos/perdas em valor ($) e porcentagem (%) sobre o capital.</p>
         <div id="monthly-summary" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
       </div>
     </section>
@@ -980,9 +980,22 @@
       const ilUsd = currentValue - hodlValue;
       const ilPct = hodlValue > 0 ? (ilUsd / hodlValue) * 100 : 0;
       const fees = Number(p.fees || 0);
+      const feesPct = V0 > 0 ? (fees / V0) * 100 : 0;
+      const feesVsIl = fees + ilUsd;
       const inRange = livePrice >= Pa && livePrice <= Pb;
       const pnl = (currentValue + fees) - V0;
       const pnlPct = V0 > 0 ? (pnl / V0) * 100 : 0;
+
+      let rangeHint = '';
+      if (inRange && livePrice > 0) {
+        const distMin = ((livePrice - Pa) / livePrice) * 100;
+        const distMax = ((Pb - livePrice) / livePrice) * 100;
+        rangeHint = distMin < distMax ? `-${distMin.toFixed(1)}% até o mín` : `+${distMax.toFixed(1)}% até o máx`;
+      } else if (livePrice < Pa && livePrice > 0) {
+        rangeHint = `Abaixo do range (-${(((Pa - livePrice) / livePrice) * 100).toFixed(1)}%)`;
+      } else if (livePrice > Pb && Pb > 0) {
+        rangeHint = `Acima do range (+${(((livePrice - Pb) / Pb) * 100).toFixed(1)}%)`;
+      }
 
       let pct = 50;
       if (Pb > Pa) {
@@ -991,7 +1004,7 @@
         else pct = 12 + ((livePrice - Pa) / (Pb - Pa)) * 76;
       }
 
-      return { livePrice, inRange, currentValue, hodlValue, ilUsd, ilPct, pnl, pnlPct, pct, asset, P0 };
+      return { livePrice, inRange, currentValue, hodlValue, ilUsd, ilPct, feesPct, feesVsIl, pnl, pnlPct, pct, asset, P0, rangeHint };
     }
 
     function renderPools() {
@@ -1097,7 +1110,6 @@
       const wid = String(w.poolId || '').trim();
       if (!wid) return null;
 
-      // 1. Busca exata por rawId ou id
       let p = state.pools.find(x =>
         String(x.rawId) === wid ||
         String(x.id) === wid ||
@@ -1105,7 +1117,6 @@
       );
       if (p) return p;
 
-      // 2. Compatibilidade com IDs antigos (ex: "pool-imp-6" -> "#6")
       const impMatch = wid.match(/pool-imp-(\d+)/i);
       if (impMatch) {
         const num = Number(impMatch[1]);
@@ -1113,7 +1124,6 @@
         if (p) return p;
       }
 
-      // 3. Compatibilidade via poolSnapshot (ex: "#5 WBTC/USDC (Uniswap)")
       if (w.poolSnapshot) {
         const snapMatch = String(w.poolSnapshot).match(/#(\d+)/);
         if (snapMatch) {
@@ -1199,7 +1209,7 @@
           </div>
           <div class="text-3xl font-extrabold tabular-nums tracking-tight">$${fmt(m.currentValue)}</div>
           <div class="text-xs mt-1 tabular-nums" style="color: ${m.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">
-            P&L Líquido: ${m.pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(m.pnl))} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)
+            P&amp;L Líquido: ${m.pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(m.pnl))} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)
           </div>
         </div>
 
@@ -1210,30 +1220,19 @@
           </div>
           <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
             <div class="text-[11px]" style="color: var(--text-dim);">Taxas Sacadas</div>
-            <div class="text-base font-bold tabular-nums mt-0.5" style="color: var(--green);">$${fmt(p.fees)}</div>
+            <div class="text-base font-bold tabular-nums mt-0.5" style="color: var(--green);">$${fmt(p.fees)} <span class="text-[11px] font-semibold">(${m.feesPct >= 0 ? '+' : ''}${m.feesPct.toFixed(2)}%)</span></div>
           </div>
           <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
             <div class="text-[11px]" style="color: var(--text-dim);">Impermanent Loss</div>
-            <div class="text-base font-bold tabular-nums mt-0.5" style="color: ${m.ilUsd >= 0 ? 'var(--green)' : 'var(--red)'};">${m.ilUsd >= 0 ? '+' : '-'}$${fmt(Math.abs(m.ilUsd))}</div>
+            <div class="text-base font-bold tabular-nums mt-0.5" style="color: ${m.ilUsd >= 0 ? 'var(--green)' : 'var(--red)'};">${m.ilUsd >= 0 ? '+' : '-'}$${fmt(Math.abs(m.ilUsd))} <span class="text-[11px] font-semibold">(${m.ilPct >= 0 ? '+' : ''}${m.ilPct.toFixed(2)}%)</span></div>
           </div>
           <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
             <div class="text-[11px]" style="color: var(--text-dim);">Valor se HODL</div>
             <div class="text-base font-bold tabular-nums mt-0.5">$${fmt(m.hodlValue)}</div>
           </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
           <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
-            <div class="text-[11px]" style="color: var(--text-dim);">Capital Alocado</div>
-            <div class="text-base font-bold tabular-nums mt-0.5">$${fmt(p.allocated)}</div>
-          </div>
-          <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
-            <div class="text-[11px]" style="color: var(--text-dim);">Taxas Sacadas</div>
-            <div class="text-base font-bold tabular-nums mt-0.5" style="color: var(--green);">$${fmt(p.fees)}</div>
-          </div>
-          <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
-            <div class="text-[11px]" style="color: var(--text-dim);">Variação / IL Estim.</div>
-            <div class="text-base font-bold tabular-nums mt-0.5" style="color: ${il >= 0 ? 'var(--green)' : 'var(--red)'};">${il >= 0 ? '+' : '-'}$${fmt(Math.abs(il))}</div>
+            <div class="text-[11px]" style="color: var(--text-dim);">Taxas vs IL</div>
+            <div class="text-base font-bold tabular-nums mt-0.5" style="color: ${m.feesVsIl >= 0 ? 'var(--green)' : 'var(--red)'};">${m.feesVsIl >= 0 ? '+' : '-'}$${fmt(Math.abs(m.feesVsIl))}</div>
           </div>
           <div class="rounded-2xl p-3.5 border" style="background: var(--card); border-color: var(--border);">
             <div class="text-[11px]" style="color: var(--text-dim);">Preço Atual (${m.asset})</div>
@@ -1242,9 +1241,13 @@
         </div>
 
         <div class="rounded-2xl p-4 border" style="background: var(--card); border-color: var(--border);">
-          <div class="text-xs font-semibold mb-2">Faixa de Preço (Range)</div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold">Faixa de Preço (Range)</span>
+            <span class="text-[11px] font-semibold" style="color: ${m.inRange ? 'var(--green)' : 'var(--red)'};">${m.rangeHint}</span>
+          </div>
           <div class="flex justify-between text-xs tabular-nums mb-1.5" style="color: var(--text-muted);">
             <span>Mín: ${fmtPrice(p.min)}</span>
+            <span style="color: var(--text-dim);">P0: ${fmtPrice(m.P0)}</span>
             <span>Máx: ${fmtPrice(p.max)}</span>
           </div>
           <div class="range-track">
@@ -1257,6 +1260,7 @@
       document.getElementById('drawer-actions').innerHTML = `
         <button onclick="addFee(${p.id})" class="py-2.5 rounded-xl text-xs font-semibold text-white" style="background: var(--green);">+ Sacar Taxa</button>
         <button onclick="editPool(${p.id})" class="py-2.5 rounded-xl text-xs font-semibold border" style="background: var(--surface); border-color: var(--border);">Editar Pool</button>
+        ${p.url ? `<a href="${p.url}" target="_blank" rel="noopener noreferrer" class="col-span-2 py-2 rounded-xl text-xs font-medium text-center border" style="border-color: var(--border); color: var(--text-muted); text-decoration: none;">Abrir na ${p.dex} ↗</a>` : ''}
         <button onclick="deletePool(${p.id})" class="col-span-2 py-2 rounded-xl text-xs font-medium border" style="border-color: var(--red-border); color: var(--red);">Excluir Pool</button>
       `;
 
@@ -1398,38 +1402,102 @@
 
     function renderMonthly() {
       const box = document.getElementById('monthly-summary');
-      const byDex = { Uniswap: { count: 0, total: 0, fees: 0 }, Orca: { count: 0, total: 0, fees: 0 } };
+      const byDex = {
+        Uniswap: { count: 0, allocated: 0, total: 0, fees: 0, pnl: 0 },
+        Orca: { count: 0, allocated: 0, total: 0, fees: 0, pnl: 0 }
+      };
+      let allAllocated = 0, allTotal = 0, allFees = 0, allPnl = 0;
+
       state.pools.forEach(p => {
-        if (!byDex[p.dex]) byDex[p.dex] = { count: 0, total: 0, fees: 0 };
+        if (!byDex[p.dex]) byDex[p.dex] = { count: 0, allocated: 0, total: 0, fees: 0, pnl: 0 };
         const m = getPoolMetrics(p);
+        const alloc = Number(p.allocated || 0);
+        const fees = Number(p.fees || 0);
         byDex[p.dex].count++;
+        byDex[p.dex].allocated += alloc;
         byDex[p.dex].total += m.currentValue;
-        byDex[p.dex].fees += Number(p.fees || 0);
+        byDex[p.dex].fees += fees;
+        byDex[p.dex].pnl += m.pnl;
+        allAllocated += alloc;
+        allTotal += m.currentValue;
+        allFees += fees;
+        allPnl += m.pnl;
       });
-      let html = Object.entries(byDex).map(([dex, d]) => `
+
+      const allPnlPct = allAllocated > 0 ? (allPnl / allAllocated) * 100 : 0;
+      const allFeesPct = allAllocated > 0 ? (allFees / allAllocated) * 100 : 0;
+
+      let html = `
+        <div class="sm:col-span-2 grid grid-cols-2 lg:grid-cols-4 gap-3 mb-2">
+          <div class="rounded-2xl p-4 border" style="background: var(--surface); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Capital Alocado</div>
+            <div class="text-lg font-bold tabular-nums mt-0.5">$${fmt(allAllocated)}</div>
+          </div>
+          <div class="rounded-2xl p-4 border" style="background: var(--surface); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Patrimônio Atual</div>
+            <div class="text-lg font-bold tabular-nums mt-0.5">$${fmt(allTotal)}</div>
+          </div>
+          <div class="rounded-2xl p-4 border" style="background: var(--surface); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">Taxas Totais</div>
+            <div class="text-lg font-bold tabular-nums mt-0.5" style="color: var(--green);">$${fmt(allFees)} <span class="text-xs">(+${allFeesPct.toFixed(2)}%)</span></div>
+          </div>
+          <div class="rounded-2xl p-4 border" style="background: var(--surface); border-color: var(--border);">
+            <div class="text-[11px]" style="color: var(--text-dim);">P&amp;L Geral</div>
+            <div class="text-lg font-bold tabular-nums mt-0.5" style="color: ${allPnl >= 0 ? 'var(--green)' : 'var(--red)'};">${allPnl >= 0 ? '+' : '-'}$${fmt(Math.abs(allPnl))} <span class="text-xs">(${allPnlPct >= 0 ? '+' : ''}${allPnlPct.toFixed(2)}%)</span></div>
+          </div>
+        </div>
+      `;
+
+      html += Object.entries(byDex).map(([dex, d]) => {
+        const pnlPct = d.allocated > 0 ? (d.pnl / d.allocated) * 100 : 0;
+        const feesPct = d.allocated > 0 ? (d.fees / d.allocated) * 100 : 0;
+        return `
         <div class="rounded-2xl p-5 border" style="background: var(--surface); border-color: var(--border);">
           <div class="flex justify-between items-center mb-3">
             <span class="font-bold text-base">${dex}</span>
             <span class="text-xs px-2.5 py-0.5 rounded-full" style="background: var(--accent-soft); color: var(--accent);">${d.count} pools</span>
           </div>
-          <div class="text-sm flex justify-between mb-1"><span style="color: var(--text-muted);">Capital Atual</span><strong class="tabular-nums">$${fmt(d.total)}</strong></div>
-          <div class="text-sm flex justify-between"><span style="color: var(--text-muted);">Taxas Sacadas</span><strong class="tabular-nums" style="color: var(--green);">$${fmt(d.fees)}</strong></div>
+          <div class="text-sm flex justify-between mb-1.5"><span style="color: var(--text-muted);">Capital Alocado</span><strong class="tabular-nums">$${fmt(d.allocated)}</strong></div>
+          <div class="text-sm flex justify-between mb-1.5"><span style="color: var(--text-muted);">Valor Atual</span><strong class="tabular-nums">$${fmt(d.total)}</strong></div>
+          <div class="text-sm flex justify-between mb-1.5"><span style="color: var(--text-muted);">Taxas Sacadas</span><strong class="tabular-nums" style="color: var(--green);">$${fmt(d.fees)} (+${feesPct.toFixed(2)}%)</strong></div>
+          <div class="text-sm flex justify-between pt-2 mt-2 border-t" style="border-color: var(--border);">
+            <span style="color: var(--text-muted);">P&amp;L Líquido</span>
+            <strong class="tabular-nums" style="color: ${d.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${d.pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(d.pnl))} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)</strong>
+          </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       if (state.closings && state.closings.length) {
-        html += `<div class="sm:col-span-2 mt-2"><h3 class="text-sm font-bold mb-3">Fechamentos Mensais Salvos (${state.closings.length})</h3><div class="flex flex-col gap-2">` +
+        html += `<div class="sm:col-span-2 mt-2"><h3 class="text-sm font-bold mb-3">Fechamentos Mensais Salvos (${state.closings.length})</h3><div class="flex flex-col gap-2.5">` +
           state.closings.slice().reverse().map(c => {
             const net = Number(c.netResult || 0);
+            const alloc = Number(c.allocated || 0);
+            const poolsVal = Number(c.poolsValue || 0);
+            const fees = Number(c.fees || 0);
+            const il = Number(c.il || 0);
+            const roiPct = alloc > 0 ? (net / alloc) * 100 : 0;
+            const feesPct = alloc > 0 ? (fees / alloc) * 100 : 0;
             return `
-              <div class="flex items-center justify-between p-3.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
                 <div>
-                  <div class="text-sm font-bold">${c.month || '-'}</div>
-                  <div class="text-xs" style="color: var(--text-muted);">${c.note || 'Sem observação'}</div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold">${c.month || '-'}</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums" style="background: ${net >= 0 ? 'var(--green-soft)' : 'var(--red-soft)'}; color: ${net >= 0 ? 'var(--green)' : 'var(--red)'};">
+                      ${roiPct >= 0 ? '+' : ''}${roiPct.toFixed(2)}%
+                    </span>
+                  </div>
+                  <div class="text-xs mt-1" style="color: var(--text-muted);">${c.note || 'Sem observação'}</div>
+                  <div class="text-[11px] mt-1.5 flex flex-wrap gap-x-3 gap-y-1 tabular-nums" style="color: var(--text-dim);">
+                    <span>Alocado: $${fmt(alloc)}</span>
+                    <span>Pools: $${fmt(poolsVal)}</span>
+                    <span>Taxas: <strong style="color: var(--green);">$${fmt(fees)} (+${feesPct.toFixed(2)}%)</strong></span>
+                    <span>IL: <strong style="color: ${il >= 0 ? 'var(--green)' : 'var(--red)'};">${il >= 0 ? '+' : '-'}$${fmt(Math.abs(il))}</strong></span>
+                  </div>
                 </div>
-                <div class="text-right">
-                  <div class="text-sm font-bold tabular-nums" style="color: ${net >= 0 ? 'var(--green)' : 'var(--red)'};">${net >= 0 ? '+' : '-'}$${fmt(Math.abs(net))}</div>
-                  <div class="text-[11px] tabular-nums" style="color: var(--text-dim);">Taxas: $${fmt(c.fees || 0)}</div>
+                <div class="sm:text-right shrink-0">
+                  <div class="text-base font-bold tabular-nums" style="color: ${net >= 0 ? 'var(--green)' : 'var(--red)'};">${net >= 0 ? '+' : '-'}$${fmt(Math.abs(net))}</div>
+                  <div class="text-[11px]" style="color: var(--text-dim);">Resultado Líquido</div>
                 </div>
               </div>
             `;
